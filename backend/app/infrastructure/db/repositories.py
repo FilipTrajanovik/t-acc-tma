@@ -62,7 +62,7 @@ class SqlUserRepository(UserRepository):
             row.display_name = user.display_name
             row.email = user.email
             row.phone = user.phone
-        self._session.commit()
+        self._session.flush()
         self._session.refresh(row)
         return _user_to_domain(row)
 
@@ -115,7 +115,7 @@ class SqlClientRepository(ClientRepository):
             row.balance_cents = client.balance.cents
             row.fee_cents = client.fee.cents
             row.fee_paid = client.fee_paid
-        self._session.commit()
+        self._session.flush()
         self._session.refresh(row)
         return _client_to_domain(row)
 
@@ -159,7 +159,7 @@ class SqlInviteRepository(InviteRepository):
             row.display_name = invite.display_name
             row.email = invite.email
             row.used_at = invite.used_at
-        self._session.commit()
+        self._session.flush()
         self._session.refresh(row)
         return _invite_to_domain(row)
 
@@ -193,7 +193,7 @@ class SqlWithdrawalRepository(WithdrawalRepository):
             decided_by=withdrawal.decided_by,
         )
         self._session.add(row)
-        self._session.commit()
+        self._session.flush()
         self._session.refresh(row)
         return _withdrawal_to_domain(row)
 
@@ -225,6 +225,6 @@ class SqlDocumentRepository(DocumentRepository):
             filename=document.filename,
         )
         self._session.add(row)
-        self._session.commit()
+        self._session.flush()
         self._session.refresh(row)
         return _document_to_domain(row)
