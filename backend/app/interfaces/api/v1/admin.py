@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from app.application.dto import AuthenticatedUser
 from app.container import Container
 from app.domain.exceptions import NotFoundError
+from app.domain.services.client_access_policy import ClientAccessPolicy
 from app.domain.value_objects.money import Money
 from app.domain.value_objects.role import Role
 from app.interfaces.api.deps import get_container, require_role
@@ -14,6 +15,16 @@ from app.settings import settings
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 _requires_admin = require_role(Role.ADMIN, Role.SUPERADMIN, Role.OWNER)
+
+
+def _authorize_client_access(user: AuthenticatedUser, client_id: int, container: Container) -> None:
+    client = container.clients.get_by_id(client_id)
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Client {client_id} not found")
+    actor = container.users.get_by_id(user.id)
+    client_admin = container.users.get_by_id(client.admin_id)
+    if actor is None or not ClientAccessPolicy.can_manage(actor, client, client_admin):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not manage this client")
 
 
 @router.post("/invites", response_model=InviteResponse)
@@ -31,7 +42,13 @@ def list_my_clients(
     user: AuthenticatedUser = Depends(_requires_admin),
     container: Container = Depends(get_container),
 ) -> list[ClientSummaryResponse]:
-    summaries = container.list_clients().for_admin(user.id)
+    list_clients = container.list_clients()
+    if user.role == Role.OWNER:
+        summaries = list_clients.all_clients()
+    elif user.role == Role.SUPERADMIN:
+        summaries = list_clients.for_superadmin(user.id)
+    else:
+        summaries = list_clients.for_admin(user.id)
     return [ClientSummaryResponse(**summary.__dict__) for summary in summaries]
 
 
@@ -42,6 +59,7 @@ def set_client_balance(
     user: AuthenticatedUser = Depends(_requires_admin),
     container: Container = Depends(get_container),
 ) -> ClientSummaryResponse:
+    _authorize_client_access(user, client_id, container)
     try:
         client = container.manage_client_account().set_balance(client_id, Money(body.balance_cents, body.currency))
     except NotFoundError as error:
@@ -64,6 +82,7 @@ def set_client_fee(
     user: AuthenticatedUser = Depends(_requires_admin),
     container: Container = Depends(get_container),
 ) -> ClientSummaryResponse:
+    _authorize_client_access(user, client_id, container)
     try:
         client = container.manage_client_account().set_fee(client_id, Money(body.fee_cents, body.currency), body.paid)
     except NotFoundError as error:
@@ -86,6 +105,7 @@ async def upload_client_document(
     user: AuthenticatedUser = Depends(_requires_admin),
     container: Container = Depends(get_container),
 ) -> DocumentResponse:
+    _authorize_client_access(user, client_id, container)
     content = await file.read()
     document = container.manage_documents().upload(client_id, user.id, file.filename, content)
     download_url = container.storage.create_download_url(document.storage_path)

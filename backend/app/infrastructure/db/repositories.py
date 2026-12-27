@@ -26,6 +26,7 @@ def _user_to_domain(row: UserModel) -> User:
         display_name=row.display_name,
         email=row.email,
         phone=row.phone,
+        superadmin_id=row.superadmin_id,
         created_at=row.created_at,
     )
 
@@ -58,6 +59,7 @@ class SqlUserRepository(UserRepository):
                 display_name=user.display_name,
                 email=user.email,
                 phone=user.phone,
+                superadmin_id=user.superadmin_id,
             )
             self._session.add(row)
         else:
@@ -66,6 +68,7 @@ class SqlUserRepository(UserRepository):
             row.display_name = user.display_name
             row.email = user.email
             row.phone = user.phone
+            row.superadmin_id = user.superadmin_id
         self._session.flush()
         self._session.refresh(row)
         return _user_to_domain(row)

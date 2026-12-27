@@ -3,13 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-
-const ROLE_HOME: Record<string, string> = {
-  client: "/my-account",
-  admin: "/admin/clients",
-  superadmin: "/admin/clients",
-  owner: "/owner",
-};
+import { ROLE_HOME } from "@/lib/roleHome";
 
 export default function HomePage() {
   const { session, loading, error } = useAuth();

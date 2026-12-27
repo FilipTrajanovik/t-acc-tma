@@ -21,7 +21,9 @@ def assign_role(
     container: Container = Depends(get_container),
 ) -> dict[str, str]:
     try:
-        container.assign_role().execute(user.role, body.target_user_id, body.target_role)
+        container.assign_role().execute(
+            user.role, body.target_user_id, body.target_role, body.reports_to_user_id
+        )
     except PermissionDeniedError as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
     except NotFoundError as error:

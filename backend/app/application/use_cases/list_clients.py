@@ -15,6 +15,11 @@ class ListClients:
     def for_admin(self, admin_id: int) -> list[ClientSummary]:
         return [self._to_summary(client) for client in self._clients.list_by_admin(admin_id)]
 
+    def for_superadmin(self, superadmin_id: int) -> list[ClientSummary]:
+        admin_ids = [user.id for user in self._users.list_all() if user.superadmin_id == superadmin_id]
+        clients = [client for admin_id in admin_ids for client in self._clients.list_by_admin(admin_id)]
+        return [self._to_summary(client) for client in clients]
+
     def all_clients(self) -> list[ClientSummary]:
         return [self._to_summary(client) for client in self._clients.list_all()]
 

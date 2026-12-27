@@ -4,6 +4,12 @@ export interface TelegramWebApp {
   ready: () => void;
   expand: () => void;
   requestContact: (callback: (shared: boolean) => void) => void;
+  BackButton: {
+    show: () => void;
+    hide: () => void;
+    onClick: (callback: () => void) => void;
+    offClick: (callback: () => void) => void;
+  };
 }
 
 declare global {

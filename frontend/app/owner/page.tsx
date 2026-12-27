@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api, type ClientSummary, type UserSummary } from "@/lib/api";
+import { api, type UserSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { formatMoney } from "@/lib/money";
 import Link from "next/link";
 import { Card } from "@/components/Card";
 import { Badge } from "@/components/Badge";
@@ -11,16 +10,15 @@ import { Button } from "@/components/Button";
 
 export default function OwnerPage() {
   const { session } = useAuth();
-  const [clients, setClients] = useState<ClientSummary[]>([]);
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [search, setSearch] = useState("");
   const [targetUserId, setTargetUserId] = useState("");
   const [targetRole, setTargetRole] = useState<"superadmin" | "admin">("admin");
+  const [reportsToUserId, setReportsToUserId] = useState("");
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (!session) return;
-    api.listAllClients(session.token).then(setClients);
     api.listAllUsers(session.token).then(setUsers);
   }, [session]);
 
@@ -33,7 +31,12 @@ export default function OwnerPage() {
   async function handleAssign() {
     if (!session || !targetUserId) return;
     try {
-      await api.assignRole(session.token, Number(targetUserId), targetRole);
+      await api.assignRole(
+        session.token,
+        Number(targetUserId),
+        targetRole,
+        targetRole === "admin" && reportsToUserId ? Number(reportsToUserId) : undefined,
+      );
       setStatus(`Assigned ${targetRole} to user #${targetUserId}.`);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Assignment failed.");
@@ -46,9 +49,14 @@ export default function OwnerPage() {
     <main className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold text-navy-deep sm:text-2xl">Owner Dashboard</h1>
-        <Link href="/profile" className="text-sm font-medium text-navy">
-          Edit Profile
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/profile" className="self-center text-sm font-medium text-navy">
+            Edit Profile
+          </Link>
+          <Link href="/admin/clients">
+            <Button>Manage Clients</Button>
+          </Link>
+        </div>
       </div>
 
       <Card className="space-y-3">
@@ -69,6 +77,15 @@ export default function OwnerPage() {
             <option value="admin">Admin</option>
             <option value="superadmin">Superadmin</option>
           </select>
+          {targetRole === "admin" && (
+            <input
+              type="number"
+              placeholder="Reports to (superadmin ID, optional)"
+              value={reportsToUserId}
+              onChange={(e) => setReportsToUserId(e.target.value)}
+              className="min-w-0 flex-1 rounded-control border border-beige px-3 py-2 text-sm"
+            />
+          )}
           <Button onClick={handleAssign} className="w-full sm:w-auto">
             Assign
           </Button>
@@ -101,17 +118,6 @@ export default function OwnerPage() {
             </button>
           ))}
         </div>
-      </Card>
-
-      <Card className="space-y-3">
-        <h2 className="font-medium text-navy-deep">Client balances</h2>
-        {clients.length === 0 && <p className="text-sm text-text-muted">No clients yet.</p>}
-        {clients.map((client) => (
-          <div key={client.id} className="flex flex-wrap justify-between gap-2 text-sm">
-            <span>{client.display_name}</span>
-            <span className="text-text-muted">{formatMoney(client.balance_cents, client.currency)}</span>
-          </div>
-        ))}
       </Card>
     </main>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type ClientSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -9,9 +9,17 @@ import { Card } from "@/components/Card";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 
+const TITLE_BY_ROLE: Record<string, string> = {
+  admin: "My Clients",
+  superadmin: "My Admins' Clients",
+  owner: "All Clients",
+};
+
 export default function AdminClientsPage() {
   const { session } = useAuth();
   const [clients, setClients] = useState<ClientSummary[]>([]);
+  const [search, setSearch] = useState("");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<Record<number, { balance: string; fee: string; paid: boolean }>>({});
 
   function loadClients() {
@@ -20,6 +28,12 @@ export default function AdminClientsPage() {
   }
 
   useEffect(loadClients, [session]);
+
+  const filteredClients = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return clients;
+    return clients.filter((client) => client.display_name.toLowerCase().includes(query));
+  }, [clients, search]);
 
   function draftFor(client: ClientSummary) {
     return (
@@ -59,83 +73,108 @@ export default function AdminClientsPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-navy-deep sm:text-2xl">My Clients</h1>
+        <h1 className="text-xl font-semibold text-navy-deep sm:text-2xl">
+          {TITLE_BY_ROLE[session.role] ?? "Clients"}
+        </h1>
         <div className="flex flex-wrap gap-3">
           <Link href="/profile" className="self-center text-sm font-medium text-navy">
             Edit Profile
           </Link>
-          <Link href="/admin/invite">
-            <Button>+ Invite client</Button>
-          </Link>
+          {session.role === "admin" && (
+            <Link href="/admin/invite">
+              <Button>+ Invite client</Button>
+            </Link>
+          )}
         </div>
       </div>
 
-      {clients.length === 0 && <p className="text-sm text-text-muted">No clients yet.</p>}
+      <input
+        type="search"
+        placeholder="Search by name…"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="w-full rounded-control border border-beige px-3 py-2 text-sm"
+      />
 
-      {clients.map((client) => {
+      {filteredClients.length === 0 && <p className="text-sm text-text-muted">No clients found.</p>}
+
+      {filteredClients.map((client) => {
+        const expanded = expandedId === client.id;
         const draft = draftFor(client);
         return (
           <Card key={client.id} className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-medium text-navy-deep">{client.display_name}</h2>
-              <Badge tone={client.fee_paid ? "positive" : "warning"}>{client.fee_paid ? "Fee settled" : "Fee unpaid"}</Badge>
-            </div>
-            <p className="text-sm text-text-muted">Current balance: {formatMoney(client.balance_cents, client.currency)}</p>
-
-            <div>
-              <label className="mb-1 block text-xs text-text-muted">Upload document (PDF)</label>
-              <input
-                type="file"
-                accept="application/pdf"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file || !session) return;
-                  await api.uploadClientDocument(session.token, client.id, file);
-                  e.target.value = "";
-                }}
-                className="w-full text-sm"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setExpandedId(expanded ? null : client.id)}
+              className="flex w-full items-center justify-between gap-2 text-left"
+            >
               <div>
-                <label className="mb-1 block text-xs text-text-muted">Set balance</label>
-                <input
-                  type="number"
-                  value={draft.balance}
-                  onChange={(e) => updateDraft(client.id, { balance: e.target.value })}
-                  className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
-                />
+                <h2 className="font-medium text-navy-deep">{client.display_name}</h2>
+                <p className="text-sm text-text-muted">{formatMoney(client.balance_cents, client.currency)}</p>
               </div>
-              <div className="flex items-end">
-                <Button variant="secondary" className="w-full" onClick={() => saveBalance(client)}>
-                  Save balance
-                </Button>
-              </div>
+              <Badge tone={client.fee_paid ? "positive" : "warning"}>
+                {client.fee_paid ? "Fee settled" : "Fee unpaid"}
+              </Badge>
+            </button>
 
-              <div>
-                <label className="mb-1 block text-xs text-text-muted">Set fee</label>
-                <input
-                  type="number"
-                  value={draft.fee}
-                  onChange={(e) => updateDraft(client.id, { fee: e.target.value })}
-                  className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <label className="flex items-center gap-1 text-xs text-text-muted">
+            {expanded && (
+              <>
+                <div>
+                  <label className="mb-1 block text-xs text-text-muted">Upload document (PDF)</label>
                   <input
-                    type="checkbox"
-                    checked={draft.paid}
-                    onChange={(e) => updateDraft(client.id, { paid: e.target.checked })}
+                    type="file"
+                    accept="application/pdf"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !session) return;
+                      await api.uploadClientDocument(session.token, client.id, file);
+                      e.target.value = "";
+                    }}
+                    className="w-full text-sm"
                   />
-                  Paid
-                </label>
-                <Button variant="secondary" className="w-full" onClick={() => saveFee(client)}>
-                  Save fee
-                </Button>
-              </div>
-            </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs text-text-muted">Set balance</label>
+                    <input
+                      type="number"
+                      value={draft.balance}
+                      onChange={(e) => updateDraft(client.id, { balance: e.target.value })}
+                      className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <Button variant="secondary" className="w-full" onClick={() => saveBalance(client)}>
+                      Save balance
+                    </Button>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs text-text-muted">Set fee</label>
+                    <input
+                      type="number"
+                      value={draft.fee}
+                      onChange={(e) => updateDraft(client.id, { fee: e.target.value })}
+                      className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1 text-xs text-text-muted">
+                      <input
+                        type="checkbox"
+                        checked={draft.paid}
+                        onChange={(e) => updateDraft(client.id, { paid: e.target.checked })}
+                      />
+                      Paid
+                    </label>
+                    <Button variant="secondary" className="w-full" onClick={() => saveFee(client)}>
+                      Save fee
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
           </Card>
         );
       })}

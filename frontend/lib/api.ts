@@ -86,10 +86,17 @@ export const api = {
   getInviteStatus: (inviteToken: string) =>
     request<InviteStatus>(`/invites/${inviteToken}/status`, { method: "GET" }),
 
-  assignRole: (token: string, targetUserId: number, targetRole: string) =>
+  assignRole: (token: string, targetUserId: number, targetRole: string, reportsToUserId?: number) =>
     request<{ status: string }>(
       "/owner/roles",
-      { method: "POST", body: JSON.stringify({ target_user_id: targetUserId, target_role: targetRole }) },
+      {
+        method: "POST",
+        body: JSON.stringify({
+          target_user_id: targetUserId,
+          target_role: targetRole,
+          reports_to_user_id: reportsToUserId ?? null,
+        }),
+      },
       token,
     ),
 
