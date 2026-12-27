@@ -4,18 +4,28 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain.entities.client import Client
+from app.domain.entities.deposit_address import DepositAddress
 from app.domain.entities.document import Document
 from app.domain.entities.invite import Invite, InviteStatus
 from app.domain.entities.user import User
 from app.domain.entities.withdrawal import Withdrawal, WithdrawalStatus
 from app.domain.repositories.client_repository import ClientRepository
+from app.domain.repositories.deposit_address_repository import DepositAddressRepository
 from app.domain.repositories.document_repository import DocumentRepository
 from app.domain.repositories.invite_repository import InviteRepository
 from app.domain.repositories.user_repository import UserRepository
 from app.domain.repositories.withdrawal_repository import WithdrawalRepository
+from app.domain.value_objects.crypto_currency import CryptoCurrency
 from app.domain.value_objects.money import Money
 from app.domain.value_objects.role import Role
-from app.infrastructure.db.models import ClientModel, DocumentModel, InviteModel, UserModel, WithdrawalModel
+from app.infrastructure.db.models import (
+    ClientModel,
+    DepositAddressModel,
+    DocumentModel,
+    InviteModel,
+    UserModel,
+    WithdrawalModel,
+)
 
 
 def _user_to_domain(row: UserModel) -> User:
@@ -235,3 +245,53 @@ class SqlDocumentRepository(DocumentRepository):
         self._session.flush()
         self._session.refresh(row)
         return _document_to_domain(row)
+
+
+def _deposit_address_to_domain(row: DepositAddressModel) -> DepositAddress:
+    return DepositAddress(
+        id=row.id,
+        client_id=row.client_id,
+        currency=CryptoCurrency(row.currency),
+        address=row.address,
+        created_at=row.created_at,
+    )
+
+
+class SqlDepositAddressRepository(DepositAddressRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def list_by_client(self, client_id: int) -> list[DepositAddress]:
+        rows = self._session.scalars(
+            select(DepositAddressModel).where(DepositAddressModel.client_id == client_id)
+        ).all()
+        return [_deposit_address_to_domain(row) for row in rows]
+
+    def get_by_client_and_currency(self, client_id: int, currency: CryptoCurrency) -> DepositAddress | None:
+        row = self._session.scalar(
+            select(DepositAddressModel).where(
+                DepositAddressModel.client_id == client_id, DepositAddressModel.currency == currency.value
+            )
+        )
+        return _deposit_address_to_domain(row) if row else None
+
+    def save(self, deposit_address: DepositAddress) -> DepositAddress:
+        if deposit_address.id is None:
+            row = DepositAddressModel(
+                client_id=deposit_address.client_id,
+                currency=deposit_address.currency.value,
+                address=deposit_address.address,
+            )
+            self._session.add(row)
+        else:
+            row = self._session.get(DepositAddressModel, deposit_address.id)
+            row.address = deposit_address.address
+        self._session.flush()
+        self._session.refresh(row)
+        return _deposit_address_to_domain(row)
+
+    def delete(self, deposit_address_id: int) -> None:
+        row = self._session.get(DepositAddressModel, deposit_address_id)
+        if row is not None:
+            self._session.delete(row)
+            self._session.flush()

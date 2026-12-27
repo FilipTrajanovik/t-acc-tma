@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { api, type ClientSummary } from "@/lib/api";
+import { api, CRYPTO_CURRENCIES, type ClientSummary, type CryptoCurrency, type DepositAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatMoney } from "@/lib/money";
 import { Card } from "@/components/Card";
@@ -21,6 +21,8 @@ export default function AdminClientsPage() {
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<Record<number, { balance: string; fee: string; paid: boolean }>>({});
+  const [depositAddresses, setDepositAddresses] = useState<Record<number, DepositAddress[]>>({});
+  const [depositDrafts, setDepositDrafts] = useState<Record<string, string>>({});
 
   function loadClients() {
     if (!session) return;
@@ -28,6 +30,43 @@ export default function AdminClientsPage() {
   }
 
   useEffect(loadClients, [session]);
+
+  function toggleExpanded(clientId: number) {
+    const next = expandedId === clientId ? null : clientId;
+    setExpandedId(next);
+    if (next !== null && session && !depositAddresses[next]) {
+      api.listClientDepositAddresses(session.token, next).then((addresses) =>
+        setDepositAddresses((prev) => ({ ...prev, [next]: addresses })),
+      );
+    }
+  }
+
+  function depositDraftFor(clientId: number, currency: CryptoCurrency): string {
+    const key = `${clientId}:${currency}`;
+    if (key in depositDrafts) return depositDrafts[key];
+    return depositAddresses[clientId]?.find((a) => a.currency === currency)?.address ?? "";
+  }
+
+  function updateDepositDraft(clientId: number, currency: CryptoCurrency, value: string) {
+    setDepositDrafts((prev) => ({ ...prev, [`${clientId}:${currency}`]: value }));
+  }
+
+  async function saveDepositAddress(clientId: number, currency: CryptoCurrency) {
+    if (!session) return;
+    const address = depositDraftFor(clientId, currency).trim();
+    if (!address) return;
+    await api.setClientDepositAddress(session.token, clientId, currency, address);
+    const addresses = await api.listClientDepositAddresses(session.token, clientId);
+    setDepositAddresses((prev) => ({ ...prev, [clientId]: addresses }));
+  }
+
+  async function removeDepositAddress(clientId: number, currency: CryptoCurrency) {
+    if (!session) return;
+    await api.removeClientDepositAddress(session.token, clientId, currency);
+    updateDepositDraft(clientId, currency, "");
+    const addresses = await api.listClientDepositAddresses(session.token, clientId);
+    setDepositAddresses((prev) => ({ ...prev, [clientId]: addresses }));
+  }
 
   const filteredClients = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -105,7 +144,7 @@ export default function AdminClientsPage() {
           <Card key={client.id} className="space-y-4">
             <button
               type="button"
-              onClick={() => setExpandedId(expanded ? null : client.id)}
+              onClick={() => toggleExpanded(client.id)}
               className="flex w-full items-center justify-between gap-2 text-left"
             >
               <div>
@@ -172,6 +211,38 @@ export default function AdminClientsPage() {
                       Save fee
                     </Button>
                   </div>
+                </div>
+
+                <div className="space-y-3">
+                  <h3 className="text-xs font-medium text-text-muted">Crypto deposit addresses</h3>
+                  {CRYPTO_CURRENCIES.map((currency) => {
+                    const hasAddress = Boolean(
+                      depositAddresses[client.id]?.find((a) => a.currency === currency),
+                    );
+                    return (
+                      <div key={currency} className="flex flex-wrap items-center gap-2">
+                        <span className="w-12 shrink-0 text-xs font-medium text-navy-deep">{currency}</span>
+                        <input
+                          type="text"
+                          placeholder={`${currency} address`}
+                          value={depositDraftFor(client.id, currency)}
+                          onChange={(e) => updateDepositDraft(client.id, currency, e.target.value)}
+                          className="min-w-0 flex-1 rounded-control border border-beige px-2 py-1.5 font-mono text-xs"
+                        />
+                        <Button
+                          variant="secondary"
+                          onClick={() => saveDepositAddress(client.id, currency)}
+                        >
+                          Save
+                        </Button>
+                        {hasAddress && (
+                          <Button variant="secondary" onClick={() => removeDepositAddress(client.id, currency)}>
+                            Remove
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </>
             )}

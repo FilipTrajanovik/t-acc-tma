@@ -112,7 +112,35 @@ export const api = {
       { method: "PUT", body: JSON.stringify({ display_name: displayName, email, phone }) },
       token,
     ),
+
+  listMyDepositAddresses: (token: string) =>
+    request<DepositAddress[]>("/me/deposit-addresses", { method: "GET" }, token),
+
+  listClientDepositAddresses: (token: string, clientId: number) =>
+    request<DepositAddress[]>(`/admin/clients/${clientId}/deposit-addresses`, { method: "GET" }, token),
+
+  setClientDepositAddress: (token: string, clientId: number, currency: CryptoCurrency, address: string) =>
+    request<DepositAddress>(
+      `/admin/clients/${clientId}/deposit-addresses/${currency}`,
+      { method: "PUT", body: JSON.stringify({ address }) },
+      token,
+    ),
+
+  removeClientDepositAddress: (token: string, clientId: number, currency: CryptoCurrency) =>
+    request<void>(
+      `/admin/clients/${clientId}/deposit-addresses/${currency}`,
+      { method: "DELETE" },
+      token,
+    ),
 };
+
+export const CRYPTO_CURRENCIES = ["BTC", "ETH", "XRP", "USDT"] as const;
+export type CryptoCurrency = (typeof CRYPTO_CURRENCIES)[number];
+
+export interface DepositAddress {
+  currency: CryptoCurrency;
+  address: string;
+}
 
 export interface Profile {
   id: number;

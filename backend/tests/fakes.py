@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 from app.domain.entities.client import Client
+from app.domain.entities.deposit_address import DepositAddress
 from app.domain.entities.document import Document
 from app.domain.entities.invite import Invite
 from app.domain.entities.user import User
 from app.domain.entities.withdrawal import Withdrawal
 from app.domain.repositories.client_repository import ClientRepository
+from app.domain.repositories.deposit_address_repository import DepositAddressRepository
 from app.domain.repositories.document_repository import DocumentRepository
 from app.domain.repositories.document_storage_port import DocumentStoragePort
 from app.domain.repositories.invite_repository import InviteRepository
 from app.domain.repositories.user_repository import UserRepository
 from app.domain.repositories.withdrawal_repository import WithdrawalRepository
+from app.domain.value_objects.crypto_currency import CryptoCurrency
 
 
 class InMemoryUserRepository(UserRepository):
@@ -113,6 +116,30 @@ class InMemoryDocumentRepository(DocumentRepository):
         self._next_id += 1
         self._rows.append(document)
         return document
+
+
+class InMemoryDepositAddressRepository(DepositAddressRepository):
+    def __init__(self) -> None:
+        self._rows: dict[int, DepositAddress] = {}
+        self._next_id = 1
+
+    def list_by_client(self, client_id: int) -> list[DepositAddress]:
+        return [row for row in self._rows.values() if row.client_id == client_id]
+
+    def get_by_client_and_currency(self, client_id: int, currency: CryptoCurrency) -> DepositAddress | None:
+        return next(
+            (row for row in self._rows.values() if row.client_id == client_id and row.currency == currency), None
+        )
+
+    def save(self, deposit_address: DepositAddress) -> DepositAddress:
+        if deposit_address.id is None:
+            deposit_address.id = self._next_id
+            self._next_id += 1
+        self._rows[deposit_address.id] = deposit_address
+        return deposit_address
+
+    def delete(self, deposit_address_id: int) -> None:
+        self._rows.pop(deposit_address_id, None)
 
 
 class FakeDocumentStorage(DocumentStoragePort):

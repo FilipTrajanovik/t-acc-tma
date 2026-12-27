@@ -11,11 +11,13 @@ from app.application.use_cases.create_invite import CreateInvite
 from app.application.use_cases.list_clients import ListClients
 from app.application.use_cases.list_users import ListUsers
 from app.application.use_cases.manage_client_account import ManageClientAccount
+from app.application.use_cases.manage_deposit_addresses import ManageDepositAddresses
 from app.application.use_cases.manage_documents import ManageDocuments
 from app.application.use_cases.request_withdrawal import RequestWithdrawal
 from app.application.use_cases.update_profile import UpdateProfile
 from app.infrastructure.db.repositories import (
     SqlClientRepository,
+    SqlDepositAddressRepository,
     SqlDocumentRepository,
     SqlInviteRepository,
     SqlUserRepository,
@@ -53,6 +55,10 @@ class Container:
     @property
     def documents(self) -> SqlDocumentRepository:
         return SqlDocumentRepository(self.session)
+
+    @property
+    def deposit_addresses(self) -> SqlDepositAddressRepository:
+        return SqlDepositAddressRepository(self.session)
 
     @property
     def storage(self) -> SupabaseStorage:
@@ -102,3 +108,6 @@ class Container:
 
     def list_users(self) -> ListUsers:
         return ListUsers(self.users)
+
+    def manage_deposit_addresses(self) -> ManageDepositAddresses:
+        return ManageDepositAddresses(self.deposit_addresses)

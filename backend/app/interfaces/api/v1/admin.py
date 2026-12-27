@@ -4,10 +4,12 @@ from app.application.dto import AuthenticatedUser
 from app.container import Container
 from app.domain.exceptions import NotFoundError
 from app.domain.services.client_access_policy import ClientAccessPolicy
+from app.domain.value_objects.crypto_currency import CryptoCurrency
 from app.domain.value_objects.money import Money
 from app.domain.value_objects.role import Role
 from app.interfaces.api.deps import get_container, require_role
 from app.interfaces.schemas.client import ClientSummaryResponse, SetBalanceRequest, SetFeeRequest
+from app.interfaces.schemas.deposit_address import DepositAddressResponse, SetDepositAddressRequest
 from app.interfaces.schemas.document import DocumentResponse
 from app.interfaces.schemas.invite import InviteResponse
 from app.settings import settings
@@ -110,3 +112,38 @@ async def upload_client_document(
     document = container.manage_documents().upload(client_id, user.id, file.filename, content)
     download_url = container.storage.create_download_url(document.storage_path)
     return DocumentResponse(id=document.id, filename=document.filename, uploaded_at=document.uploaded_at, download_url=download_url)
+
+
+@router.get("/clients/{client_id}/deposit-addresses", response_model=list[DepositAddressResponse])
+def list_client_deposit_addresses(
+    client_id: int,
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> list[DepositAddressResponse]:
+    _authorize_client_access(user, client_id, container)
+    addresses = container.manage_deposit_addresses().list_for_client(client_id)
+    return [DepositAddressResponse(currency=a.currency, address=a.address) for a in addresses]
+
+
+@router.put("/clients/{client_id}/deposit-addresses/{currency}", response_model=DepositAddressResponse)
+def set_client_deposit_address(
+    client_id: int,
+    currency: CryptoCurrency,
+    body: SetDepositAddressRequest,
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> DepositAddressResponse:
+    _authorize_client_access(user, client_id, container)
+    address = container.manage_deposit_addresses().set_address(client_id, currency, body.address)
+    return DepositAddressResponse(currency=address.currency, address=address.address)
+
+
+@router.delete("/clients/{client_id}/deposit-addresses/{currency}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_client_deposit_address(
+    client_id: int,
+    currency: CryptoCurrency,
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> None:
+    _authorize_client_access(user, client_id, container)
+    container.manage_deposit_addresses().remove_address(client_id, currency)

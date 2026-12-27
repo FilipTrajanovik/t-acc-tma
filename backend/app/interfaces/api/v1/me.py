@@ -6,6 +6,7 @@ from app.domain.exceptions import NotFoundError
 from app.domain.value_objects.money import Money
 from app.interfaces.api.deps import get_container, get_current_user
 from app.interfaces.schemas.client import ClientSummaryResponse, WithdrawalRequest, WithdrawalResponse
+from app.interfaces.schemas.deposit_address import DepositAddressResponse
 from app.interfaces.schemas.document import DocumentResponse
 from app.interfaces.schemas.user import ProfileResponse, UpdateProfileRequest
 
@@ -103,6 +104,16 @@ def update_my_profile(
 ) -> ProfileResponse:
     updated = container.update_profile().execute(user.id, body.display_name, body.email, body.phone)
     return _profile_response(updated)
+
+
+@router.get("/deposit-addresses", response_model=list[DepositAddressResponse])
+def list_my_deposit_addresses(
+    user: AuthenticatedUser = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> list[DepositAddressResponse]:
+    client = _client_for(container, user)
+    addresses = container.manage_deposit_addresses().list_for_client(client.id)
+    return [DepositAddressResponse(currency=a.currency, address=a.address) for a in addresses]
 
 
 @router.get("/contact-admin")

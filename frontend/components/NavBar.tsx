@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const CLIENT_LINKS = [
   { href: "/my-account", label: "My Account" },
+  { href: "/deposit", label: "Deposit" },
   { href: "/documents", label: "Documents" },
   { href: "/withdraw", label: "Withdraw" },
   { href: "/contact", label: "Contact" },
