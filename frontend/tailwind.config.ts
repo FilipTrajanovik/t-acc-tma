@@ -7,12 +7,14 @@ const config: Config = {
       colors: {
         navy: {
           DEFAULT: "#1B365D",
-          deep: "#142B4A",
+          deep: "#142C4A",
         },
-        gold: "#C5A15B",
-        "surface-muted": "#F4F6F8",
-        "text-muted": "#6B7280",
-        positive: "#25855A",
+        gold: "#C5A15A",
+        cream: "#F8F6F0",
+        beige: "#EEE9DD",
+        "surface-muted": "#EEE9DD",
+        "text-muted": "#777777",
+        positive: "#398363",
       },
       fontFamily: {
         sans: ["var(--font-inter)", "sans-serif"],

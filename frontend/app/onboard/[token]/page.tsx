@@ -76,7 +76,7 @@ export default function OnboardPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-control border border-gray-300 px-3 py-2"
+              className="w-full rounded-control border border-beige px-3 py-2"
               placeholder="you@example.com"
             />
           </div>

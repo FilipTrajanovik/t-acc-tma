@@ -24,6 +24,16 @@ class ClientSummary:
 
 
 @dataclass(frozen=True)
+class UserSummary:
+    id: int
+    telegram_id: int
+    role: Role
+    display_name: str
+    email: str | None
+    phone: str | None
+
+
+@dataclass(frozen=True)
 class WithdrawalResult:
     allowed: bool
     reason: str | None

@@ -14,9 +14,15 @@ interface AuthContextValue {
   session: Session | null;
   loading: boolean;
   error: string | null;
+  updateDisplayName: (displayName: string) => void;
 }
 
-const AuthContext = createContext<AuthContextValue>({ session: null, loading: true, error: null });
+const AuthContext = createContext<AuthContextValue>({
+  session: null,
+  loading: true,
+  error: null,
+  updateDisplayName: () => {},
+});
 
 const SESSION_STORAGE_KEY = "myaccount.session";
 
@@ -50,7 +56,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  return <AuthContext.Provider value={{ session, loading, error }}>{children}</AuthContext.Provider>;
+  function updateDisplayName(displayName: string) {
+    setSession((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, displayName };
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }
+
+  return (
+    <AuthContext.Provider value={{ session, loading, error, updateDisplayName }}>{children}</AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

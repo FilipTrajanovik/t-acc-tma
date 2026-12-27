@@ -7,6 +7,7 @@ from app.domain.value_objects.role import Role
 from app.interfaces.api.deps import get_container, require_role
 from app.interfaces.schemas.client import ClientSummaryResponse
 from app.interfaces.schemas.role import AssignRoleRequest
+from app.interfaces.schemas.user import UserSummaryResponse
 
 router = APIRouter(prefix="/owner", tags=["owner"])
 
@@ -26,6 +27,25 @@ def assign_role(
     except NotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     return {"status": "ok"}
+
+
+@router.get("/users", response_model=list[UserSummaryResponse])
+def list_all_users(
+    user: AuthenticatedUser = Depends(require_role(Role.OWNER)),
+    container: Container = Depends(get_container),
+) -> list[UserSummaryResponse]:
+    summaries = container.list_users().all_users()
+    return [
+        UserSummaryResponse(
+            id=summary.id,
+            telegram_id=summary.telegram_id,
+            role=summary.role.value,
+            display_name=summary.display_name,
+            email=summary.email,
+            phone=summary.phone,
+        )
+        for summary in summaries
+    ]
 
 
 @router.get("/clients", response_model=list[ClientSummaryResponse])

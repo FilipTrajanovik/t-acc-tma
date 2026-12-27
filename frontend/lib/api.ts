@@ -94,7 +94,27 @@ export const api = {
     ),
 
   listAllClients: (token: string) => request<ClientSummary[]>("/owner/clients", { method: "GET" }, token),
+
+  listAllUsers: (token: string) => request<UserSummary[]>("/owner/users", { method: "GET" }, token),
+
+  getMyProfile: (token: string) => request<Profile>("/me/profile", { method: "GET" }, token),
+
+  updateMyProfile: (token: string, displayName: string, email: string | null, phone: string | null) =>
+    request<Profile>(
+      "/me/profile",
+      { method: "PUT", body: JSON.stringify({ display_name: displayName, email, phone }) },
+      token,
+    ),
 };
+
+export interface Profile {
+  id: number;
+  telegram_id: number;
+  role: string;
+  display_name: string;
+  email: string | null;
+  phone: string | null;
+}
 
 export interface ClientSummary {
   id: number;
@@ -121,4 +141,13 @@ export interface DocumentSummary {
 
 export interface InviteStatus {
   status: "pending" | "claimed" | "used";
+}
+
+export interface UserSummary {
+  id: number;
+  telegram_id: number;
+  role: string;
+  display_name: string;
+  email: string | null;
+  phone: string | null;
 }

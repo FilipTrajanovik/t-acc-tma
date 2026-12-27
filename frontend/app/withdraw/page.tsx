@@ -52,7 +52,7 @@ export default function WithdrawPage() {
             step="0.01"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-            className="w-full rounded-control border border-gray-300 px-3 py-2 focus:border-navy focus:outline-none"
+            className="w-full rounded-control border border-beige px-3 py-2 focus:border-navy focus:outline-none"
             placeholder="0.00"
           />
         </div>

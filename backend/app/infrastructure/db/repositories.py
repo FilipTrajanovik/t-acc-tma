@@ -46,6 +46,10 @@ class SqlUserRepository(UserRepository):
         rows = self._session.scalars(select(UserModel).where(UserModel.role == role)).all()
         return [_user_to_domain(row) for row in rows]
 
+    def list_all(self) -> list[User]:
+        rows = self._session.scalars(select(UserModel)).all()
+        return [_user_to_domain(row) for row in rows]
+
     def save(self, user: User) -> User:
         if user.id is None:
             row = UserModel(

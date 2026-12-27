@@ -27,6 +27,9 @@ class InMemoryUserRepository(UserRepository):
     def list_by_role(self, role: str) -> list[User]:
         return [user for user in self._rows.values() if user.role.value == role]
 
+    def list_all(self) -> list[User]:
+        return list(self._rows.values())
+
     def save(self, user: User) -> User:
         if user.id is None:
             user.id = self._next_id

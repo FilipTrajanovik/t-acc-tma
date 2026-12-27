@@ -9,9 +9,11 @@ from app.application.use_cases.authenticate_telegram_user import AuthenticateTel
 from app.application.use_cases.complete_onboarding import ClaimInvite, ConfirmPhoneAndActivateClient
 from app.application.use_cases.create_invite import CreateInvite
 from app.application.use_cases.list_clients import ListClients
+from app.application.use_cases.list_users import ListUsers
 from app.application.use_cases.manage_client_account import ManageClientAccount
 from app.application.use_cases.manage_documents import ManageDocuments
 from app.application.use_cases.request_withdrawal import RequestWithdrawal
+from app.application.use_cases.update_profile import UpdateProfile
 from app.infrastructure.db.repositories import (
     SqlClientRepository,
     SqlDocumentRepository,
@@ -94,3 +96,9 @@ class Container:
 
     def list_clients(self) -> ListClients:
         return ListClients(self.clients, self.users)
+
+    def update_profile(self) -> UpdateProfile:
+        return UpdateProfile(self.users)
+
+    def list_users(self) -> ListUsers:
+        return ListUsers(self.users)

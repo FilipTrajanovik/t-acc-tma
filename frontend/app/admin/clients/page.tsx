@@ -57,12 +57,17 @@ export default function AdminClientsPage() {
   if (!session) return null;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-navy-deep">My Clients</h1>
-        <Link href="/admin/invite">
-          <Button>+ Invite client</Button>
-        </Link>
+    <main className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold text-navy-deep sm:text-2xl">My Clients</h1>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/profile" className="self-center text-sm font-medium text-navy">
+            Edit Profile
+          </Link>
+          <Link href="/admin/invite">
+            <Button>+ Invite client</Button>
+          </Link>
+        </div>
       </div>
 
       {clients.length === 0 && <p className="text-sm text-text-muted">No clients yet.</p>}
@@ -92,14 +97,14 @@ export default function AdminClientsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs text-text-muted">Set balance</label>
                 <input
                   type="number"
                   value={draft.balance}
                   onChange={(e) => updateDraft(client.id, { balance: e.target.value })}
-                  className="w-full rounded-control border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
                 />
               </div>
               <div className="flex items-end">
@@ -114,7 +119,7 @@ export default function AdminClientsPage() {
                   type="number"
                   value={draft.fee}
                   onChange={(e) => updateDraft(client.id, { fee: e.target.value })}
-                  className="w-full rounded-control border border-gray-300 px-2 py-1.5 text-sm"
+                  className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
                 />
               </div>
               <div className="flex items-center gap-2">

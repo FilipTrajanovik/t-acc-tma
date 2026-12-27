@@ -7,6 +7,7 @@ from app.domain.value_objects.money import Money
 from app.interfaces.api.deps import get_container, get_current_user
 from app.interfaces.schemas.client import ClientSummaryResponse, WithdrawalRequest, WithdrawalResponse
 from app.interfaces.schemas.document import DocumentResponse
+from app.interfaces.schemas.user import ProfileResponse, UpdateProfileRequest
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -70,6 +71,38 @@ def list_my_documents(
         DocumentResponse(id=document.id, filename=document.filename, uploaded_at=document.uploaded_at, download_url=url)
         for document, url in pairs
     ]
+
+
+def _profile_response(full_user) -> ProfileResponse:
+    return ProfileResponse(
+        id=full_user.id,
+        telegram_id=full_user.telegram_id,
+        role=full_user.role.value,
+        display_name=full_user.display_name,
+        email=full_user.email,
+        phone=full_user.phone,
+    )
+
+
+@router.get("/profile", response_model=ProfileResponse)
+def get_my_profile(
+    user: AuthenticatedUser = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> ProfileResponse:
+    full_user = container.users.get_by_id(user.id)
+    if full_user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return _profile_response(full_user)
+
+
+@router.put("/profile", response_model=ProfileResponse)
+def update_my_profile(
+    body: UpdateProfileRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> ProfileResponse:
+    updated = container.update_profile().execute(user.id, body.display_name, body.email, body.phone)
+    return _profile_response(updated)
 
 
 @router.get("/contact-admin")
