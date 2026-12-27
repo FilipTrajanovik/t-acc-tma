@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str
+    jwt_secret: str
+    jwt_algorithm: str = "HS256"
+    jwt_expires_minutes: int = 60
+
+    telegram_bot_token: str
+    telegram_bot_username: str
+
+    supabase_url: str
+    supabase_service_role_key: str
+    supabase_documents_bucket: str = "documents"
+
+    cors_allow_origins: list[str] = ["*"]
+
+
+settings = Settings()

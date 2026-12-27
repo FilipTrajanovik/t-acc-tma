@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from sqlalchemy.orm import Session
+
+from app.application.use_cases.assign_role import AssignRole
+from app.application.use_cases.authenticate_telegram_user import AuthenticateTelegramUser
+from app.application.use_cases.complete_onboarding import CompleteOnboarding
+from app.application.use_cases.create_invite import CreateInvite
+from app.application.use_cases.list_clients import ListClients
+from app.application.use_cases.manage_client_account import ManageClientAccount
+from app.application.use_cases.manage_documents import ManageDocuments
+from app.application.use_cases.request_withdrawal import RequestWithdrawal
+from app.infrastructure.db.repositories import (
+    SqlClientRepository,
+    SqlDocumentRepository,
+    SqlInviteRepository,
+    SqlUserRepository,
+    SqlWithdrawalRepository,
+)
+from app.infrastructure.storage.supabase_storage import SupabaseStorage
+from app.infrastructure.telegram.bot_client import TelegramBotClient
+from app.infrastructure.telegram.init_data_verifier import InitDataVerifier
+from app.infrastructure.security.jwt_sessions import JwtSessionIssuer
+from app.settings import settings
+
+
+@dataclass
+class Container:
+    """Wires use cases to their infrastructure adapters for one request's DB session."""
+
+    session: Session
+
+    @property
+    def users(self) -> SqlUserRepository:
+        return SqlUserRepository(self.session)
+
+    @property
+    def clients(self) -> SqlClientRepository:
+        return SqlClientRepository(self.session)
+
+    @property
+    def invites(self) -> SqlInviteRepository:
+        return SqlInviteRepository(self.session)
+
+    @property
+    def withdrawals(self) -> SqlWithdrawalRepository:
+        return SqlWithdrawalRepository(self.session)
+
+    @property
+    def documents(self) -> SqlDocumentRepository:
+        return SqlDocumentRepository(self.session)
+
+    @property
+    def storage(self) -> SupabaseStorage:
+        return SupabaseStorage(settings.supabase_url, settings.supabase_service_role_key, settings.supabase_documents_bucket)
+
+    @property
+    def init_data_verifier(self) -> InitDataVerifier:
+        return InitDataVerifier(settings.telegram_bot_token)
+
+    @property
+    def bot_client(self) -> TelegramBotClient:
+        return TelegramBotClient(settings.telegram_bot_token)
+
+    @property
+    def jwt_sessions(self) -> JwtSessionIssuer:
+        return JwtSessionIssuer(settings.jwt_secret, settings.jwt_algorithm, settings.jwt_expires_minutes)
+
+    def authenticate_telegram_user(self) -> AuthenticateTelegramUser:
+        return AuthenticateTelegramUser(self.users)
+
+    def create_invite(self) -> CreateInvite:
+        return CreateInvite(self.invites)
+
+    def complete_onboarding(self) -> CompleteOnboarding:
+        return CompleteOnboarding(self.invites, self.users, self.clients)
+
+    def manage_client_account(self) -> ManageClientAccount:
+        return ManageClientAccount(self.clients)
+
+    def request_withdrawal(self) -> RequestWithdrawal:
+        return RequestWithdrawal(self.clients, self.withdrawals)
+
+    def manage_documents(self) -> ManageDocuments:
+        return ManageDocuments(self.documents, self.storage)
+
+    def assign_role(self) -> AssignRole:
+        return AssignRole(self.users)
+
+    def list_clients(self) -> ListClients:
+        return ListClients(self.clients, self.users)

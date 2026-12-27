@@ -1,0 +1,218 @@
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.domain.entities.client import Client
+from app.domain.entities.document import Document
+from app.domain.entities.invite import Invite, InviteStatus
+from app.domain.entities.user import User
+from app.domain.entities.withdrawal import Withdrawal, WithdrawalStatus
+from app.domain.repositories.client_repository import ClientRepository
+from app.domain.repositories.document_repository import DocumentRepository
+from app.domain.repositories.invite_repository import InviteRepository
+from app.domain.repositories.user_repository import UserRepository
+from app.domain.repositories.withdrawal_repository import WithdrawalRepository
+from app.domain.value_objects.money import Money
+from app.domain.value_objects.role import Role
+from app.infrastructure.db.models import ClientModel, DocumentModel, InviteModel, UserModel, WithdrawalModel
+
+
+def _user_to_domain(row: UserModel) -> User:
+    return User(
+        id=row.id,
+        telegram_id=row.telegram_id,
+        role=Role(row.role),
+        display_name=row.display_name,
+        email=row.email,
+        phone=row.phone,
+        created_at=row.created_at,
+    )
+
+
+class SqlUserRepository(UserRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_by_id(self, user_id: int) -> User | None:
+        row = self._session.get(UserModel, user_id)
+        return _user_to_domain(row) if row else None
+
+    def get_by_telegram_id(self, telegram_id: int) -> User | None:
+        row = self._session.scalar(select(UserModel).where(UserModel.telegram_id == telegram_id))
+        return _user_to_domain(row) if row else None
+
+    def list_by_role(self, role: str) -> list[User]:
+        rows = self._session.scalars(select(UserModel).where(UserModel.role == role)).all()
+        return [_user_to_domain(row) for row in rows]
+
+    def save(self, user: User) -> User:
+        if user.id is None:
+            row = UserModel(
+                telegram_id=user.telegram_id,
+                role=user.role.value,
+                display_name=user.display_name,
+                email=user.email,
+                phone=user.phone,
+            )
+            self._session.add(row)
+        else:
+            row = self._session.get(UserModel, user.id)
+            row.role = user.role.value
+            row.display_name = user.display_name
+            row.email = user.email
+            row.phone = user.phone
+        self._session.commit()
+        self._session.refresh(row)
+        return _user_to_domain(row)
+
+
+def _client_to_domain(row: ClientModel) -> Client:
+    return Client(
+        id=row.id,
+        user_id=row.user_id,
+        admin_id=row.admin_id,
+        balance=Money(row.balance_cents, row.currency),
+        fee=Money(row.fee_cents, row.currency),
+        fee_paid=row.fee_paid,
+        created_at=row.created_at,
+    )
+
+
+class SqlClientRepository(ClientRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_by_id(self, client_id: int) -> Client | None:
+        row = self._session.get(ClientModel, client_id)
+        return _client_to_domain(row) if row else None
+
+    def get_by_user_id(self, user_id: int) -> Client | None:
+        row = self._session.scalar(select(ClientModel).where(ClientModel.user_id == user_id))
+        return _client_to_domain(row) if row else None
+
+    def list_by_admin(self, admin_id: int) -> list[Client]:
+        rows = self._session.scalars(select(ClientModel).where(ClientModel.admin_id == admin_id)).all()
+        return [_client_to_domain(row) for row in rows]
+
+    def list_all(self) -> list[Client]:
+        rows = self._session.scalars(select(ClientModel)).all()
+        return [_client_to_domain(row) for row in rows]
+
+    def save(self, client: Client) -> Client:
+        if client.id is None:
+            row = ClientModel(
+                user_id=client.user_id,
+                admin_id=client.admin_id,
+                balance_cents=client.balance.cents,
+                currency=client.balance.currency,
+                fee_cents=client.fee.cents,
+                fee_paid=client.fee_paid,
+            )
+            self._session.add(row)
+        else:
+            row = self._session.get(ClientModel, client.id)
+            row.balance_cents = client.balance.cents
+            row.fee_cents = client.fee.cents
+            row.fee_paid = client.fee_paid
+        self._session.commit()
+        self._session.refresh(row)
+        return _client_to_domain(row)
+
+
+def _invite_to_domain(row: InviteModel) -> Invite:
+    return Invite(
+        id=row.id,
+        token=row.token,
+        admin_id=row.admin_id,
+        status=InviteStatus(row.status),
+        created_at=row.created_at,
+        used_at=row.used_at,
+    )
+
+
+class SqlInviteRepository(InviteRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_by_token(self, token: str) -> Invite | None:
+        row = self._session.scalar(select(InviteModel).where(InviteModel.token == token))
+        return _invite_to_domain(row) if row else None
+
+    def save(self, invite: Invite) -> Invite:
+        if invite.id is None:
+            row = InviteModel(token=invite.token, admin_id=invite.admin_id, status=invite.status.value)
+            self._session.add(row)
+        else:
+            row = self._session.get(InviteModel, invite.id)
+            row.status = invite.status.value
+            row.used_at = invite.used_at
+        self._session.commit()
+        self._session.refresh(row)
+        return _invite_to_domain(row)
+
+
+def _withdrawal_to_domain(row: WithdrawalModel) -> Withdrawal:
+    return Withdrawal(
+        id=row.id,
+        client_id=row.client_id,
+        amount=Money(row.amount_cents, row.currency),
+        status=WithdrawalStatus(row.status),
+        requested_at=row.requested_at,
+        decided_at=row.decided_at,
+        decided_by=row.decided_by,
+    )
+
+
+class SqlWithdrawalRepository(WithdrawalRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def list_by_client(self, client_id: int) -> list[Withdrawal]:
+        rows = self._session.scalars(select(WithdrawalModel).where(WithdrawalModel.client_id == client_id)).all()
+        return [_withdrawal_to_domain(row) for row in rows]
+
+    def save(self, withdrawal: Withdrawal) -> Withdrawal:
+        row = WithdrawalModel(
+            client_id=withdrawal.client_id,
+            amount_cents=withdrawal.amount.cents,
+            currency=withdrawal.amount.currency,
+            status=withdrawal.status.value,
+            decided_by=withdrawal.decided_by,
+        )
+        self._session.add(row)
+        self._session.commit()
+        self._session.refresh(row)
+        return _withdrawal_to_domain(row)
+
+
+def _document_to_domain(row: DocumentModel) -> Document:
+    return Document(
+        id=row.id,
+        client_id=row.client_id,
+        uploaded_by=row.uploaded_by,
+        storage_path=row.storage_path,
+        filename=row.filename,
+        uploaded_at=row.uploaded_at,
+    )
+
+
+class SqlDocumentRepository(DocumentRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def list_by_client(self, client_id: int) -> list[Document]:
+        rows = self._session.scalars(select(DocumentModel).where(DocumentModel.client_id == client_id)).all()
+        return [_document_to_domain(row) for row in rows]
+
+    def save(self, document: Document) -> Document:
+        row = DocumentModel(
+            client_id=document.client_id,
+            uploaded_by=document.uploaded_by,
+            storage_path=document.storage_path,
+            filename=document.filename,
+        )
+        self._session.add(row)
+        self._session.commit()
+        self._session.refresh(row)
+        return _document_to_domain(row)

@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+from app.domain.entities.client import Client
+from app.domain.entities.document import Document
+from app.domain.entities.invite import Invite
+from app.domain.entities.user import User
+from app.domain.entities.withdrawal import Withdrawal
+from app.domain.repositories.client_repository import ClientRepository
+from app.domain.repositories.document_repository import DocumentRepository
+from app.domain.repositories.document_storage_port import DocumentStoragePort
+from app.domain.repositories.invite_repository import InviteRepository
+from app.domain.repositories.user_repository import UserRepository
+from app.domain.repositories.withdrawal_repository import WithdrawalRepository
+
+
+class InMemoryUserRepository(UserRepository):
+    def __init__(self) -> None:
+        self._rows: dict[int, User] = {}
+        self._next_id = 1
+
+    def get_by_id(self, user_id: int) -> User | None:
+        return self._rows.get(user_id)
+
+    def get_by_telegram_id(self, telegram_id: int) -> User | None:
+        return next((user for user in self._rows.values() if user.telegram_id == telegram_id), None)
+
+    def list_by_role(self, role: str) -> list[User]:
+        return [user for user in self._rows.values() if user.role.value == role]
+
+    def save(self, user: User) -> User:
+        if user.id is None:
+            user.id = self._next_id
+            self._next_id += 1
+        self._rows[user.id] = user
+        return user
+
+
+class InMemoryClientRepository(ClientRepository):
+    def __init__(self) -> None:
+        self._rows: dict[int, Client] = {}
+        self._next_id = 1
+
+    def get_by_id(self, client_id: int) -> Client | None:
+        return self._rows.get(client_id)
+
+    def get_by_user_id(self, user_id: int) -> Client | None:
+        return next((client for client in self._rows.values() if client.user_id == user_id), None)
+
+    def list_by_admin(self, admin_id: int) -> list[Client]:
+        return [client for client in self._rows.values() if client.admin_id == admin_id]
+
+    def list_all(self) -> list[Client]:
+        return list(self._rows.values())
+
+    def save(self, client: Client) -> Client:
+        if client.id is None:
+            client.id = self._next_id
+            self._next_id += 1
+        self._rows[client.id] = client
+        return client
+
+
+class InMemoryInviteRepository(InviteRepository):
+    def __init__(self) -> None:
+        self._rows: dict[str, Invite] = {}
+        self._next_id = 1
+
+    def get_by_token(self, token: str) -> Invite | None:
+        return self._rows.get(token)
+
+    def save(self, invite: Invite) -> Invite:
+        if invite.id is None:
+            invite.id = self._next_id
+            self._next_id += 1
+        self._rows[invite.token] = invite
+        return invite
+
+
+class InMemoryWithdrawalRepository(WithdrawalRepository):
+    def __init__(self) -> None:
+        self._rows: list[Withdrawal] = []
+        self._next_id = 1
+
+    def list_by_client(self, client_id: int) -> list[Withdrawal]:
+        return [withdrawal for withdrawal in self._rows if withdrawal.client_id == client_id]
+
+    def save(self, withdrawal: Withdrawal) -> Withdrawal:
+        withdrawal.id = self._next_id
+        self._next_id += 1
+        self._rows.append(withdrawal)
+        return withdrawal
+
+
+class InMemoryDocumentRepository(DocumentRepository):
+    def __init__(self) -> None:
+        self._rows: list[Document] = []
+        self._next_id = 1
+
+    def list_by_client(self, client_id: int) -> list[Document]:
+        return [document for document in self._rows if document.client_id == client_id]
+
+    def save(self, document: Document) -> Document:
+        document.id = self._next_id
+        self._next_id += 1
+        self._rows.append(document)
+        return document
+
+
+class FakeDocumentStorage(DocumentStoragePort):
+    def __init__(self) -> None:
+        self.uploaded: dict[str, bytes] = {}
+
+    def upload(self, path: str, content: bytes, content_type: str) -> None:
+        self.uploaded[path] = content
+
+    def create_download_url(self, path: str, expires_in_seconds: int = 3600) -> str:
+        return f"https://fake.storage/{path}"
