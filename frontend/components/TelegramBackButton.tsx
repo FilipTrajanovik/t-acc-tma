@@ -15,8 +15,9 @@ export function TelegramBackButton() {
     const webApp = getTelegramWebApp();
     if (!webApp) return;
 
-    const isHome = !session || pathname === (ROLE_HOME[session.role] ?? "/my-account");
-    const handleClick = () => router.back();
+    const homePath = session ? (ROLE_HOME[session.role] ?? "/my-account") : null;
+    const isHome = !homePath || pathname === homePath;
+    const handleClick = () => router.push(homePath ?? "/my-account");
 
     if (isHome) {
       webApp.BackButton.hide();
