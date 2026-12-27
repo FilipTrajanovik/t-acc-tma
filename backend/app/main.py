@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.interfaces.api.v1 import admin, auth, invites, me, owner
+from app.interfaces.api.v1 import admin, auth, invites, me, owner, telegram_webhook
 from app.settings import settings
 
 
@@ -21,6 +21,7 @@ def create_app() -> FastAPI:
     app.include_router(me.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
     app.include_router(owner.router, prefix="/api/v1")
+    app.include_router(telegram_webhook.router, prefix="/api/v1")
 
     return app
 

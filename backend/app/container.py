@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.application.use_cases.assign_role import AssignRole
 from app.application.use_cases.authenticate_telegram_user import AuthenticateTelegramUser
-from app.application.use_cases.complete_onboarding import CompleteOnboarding
+from app.application.use_cases.complete_onboarding import ClaimInvite, ConfirmPhoneAndActivateClient
 from app.application.use_cases.create_invite import CreateInvite
 from app.application.use_cases.list_clients import ListClients
 from app.application.use_cases.manage_client_account import ManageClientAccount
@@ -74,8 +74,11 @@ class Container:
     def create_invite(self) -> CreateInvite:
         return CreateInvite(self.invites)
 
-    def complete_onboarding(self) -> CompleteOnboarding:
-        return CompleteOnboarding(self.invites, self.users, self.clients)
+    def claim_invite(self) -> ClaimInvite:
+        return ClaimInvite(self.invites)
+
+    def confirm_phone_and_activate_client(self) -> ConfirmPhoneAndActivateClient:
+        return ConfirmPhoneAndActivateClient(self.invites, self.users, self.clients)
 
     def manage_client_account(self) -> ManageClientAccount:
         return ManageClientAccount(self.clients)

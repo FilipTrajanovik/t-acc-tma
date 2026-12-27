@@ -77,13 +77,14 @@ export const api = {
     );
   },
 
-  completeOnboarding: (payload: {
-    invite_token: string;
-    telegram_id: number;
-    display_name: string;
-    phone: string;
-    email: string;
-  }) => request<{ client_id: number }>("/invites/complete", { method: "POST", body: JSON.stringify(payload) }),
+  claimInvite: (inviteToken: string, telegramId: number, displayName: string, email: string) =>
+    request<InviteStatus>(`/invites/${inviteToken}/claim`, {
+      method: "POST",
+      body: JSON.stringify({ telegram_id: telegramId, display_name: displayName, email }),
+    }),
+
+  getInviteStatus: (inviteToken: string) =>
+    request<InviteStatus>(`/invites/${inviteToken}/status`, { method: "GET" }),
 
   assignRole: (token: string, targetUserId: number, targetRole: string) =>
     request<{ status: string }>(
@@ -116,4 +117,8 @@ export interface DocumentSummary {
   filename: string;
   uploaded_at: string | null;
   download_url: string;
+}
+
+export interface InviteStatus {
+  status: "pending" | "claimed" | "used";
 }

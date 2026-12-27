@@ -6,9 +6,11 @@ class InviteResponse(BaseModel):
     deep_link: str
 
 
-class OnboardingRequest(BaseModel):
-    invite_token: str
+class ClaimInviteRequest(BaseModel):
     telegram_id: int
     display_name: str
-    phone: str
     email: str
+
+
+class InviteStatusResponse(BaseModel):
+    status: str

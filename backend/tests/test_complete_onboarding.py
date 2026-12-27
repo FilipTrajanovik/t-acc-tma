@@ -1,40 +1,66 @@
 import pytest
 
-from app.application.use_cases.complete_onboarding import CompleteOnboarding, OnboardingSubmission
+from app.application.use_cases.complete_onboarding import (
+    ClaimInvite,
+    ConfirmPhoneAndActivateClient,
+    InviteClaim,
+    PhoneConfirmation,
+)
 from app.domain.entities.invite import Invite, InviteStatus
 from app.domain.exceptions import InvalidInviteError
 from tests.fakes import InMemoryClientRepository, InMemoryInviteRepository, InMemoryUserRepository
 
 
-def _submission(token: str) -> OnboardingSubmission:
-    return OnboardingSubmission(
-        invite_token=token,
-        telegram_id=999,
-        display_name="Jane Doe",
-        phone="+389700000000",
-        email="jane@example.com",
-    )
-
-
-def test_onboarding_creates_client_linked_to_inviting_admin():
+def test_claiming_invite_moves_it_to_claimed_without_creating_a_client():
     invites = InMemoryInviteRepository()
     invite = invites.save(Invite(id=None, token="abc", admin_id=42, status=InviteStatus.PENDING))
+
+    claimed = ClaimInvite(invites).execute(
+        InviteClaim(invite_token=invite.token, telegram_id=999, display_name="Jane Doe", email="jane@example.com")
+    )
+
+    assert claimed.status is InviteStatus.CLAIMED
+    assert InMemoryClientRepository().list_all() == []
+
+
+def test_claiming_an_already_used_invite_is_rejected():
+    invites = InMemoryInviteRepository()
+    invite = invites.save(Invite(id=None, token="abc", admin_id=42, status=InviteStatus.USED))
+
+    with pytest.raises(InvalidInviteError):
+        ClaimInvite(invites).execute(
+            InviteClaim(invite_token=invite.token, telegram_id=999, display_name="Jane Doe", email="jane@example.com")
+        )
+
+
+def test_client_is_only_activated_once_phone_is_confirmed_by_the_bot():
+    invites = InMemoryInviteRepository()
     users = InMemoryUserRepository()
     clients = InMemoryClientRepository()
-    use_case = CompleteOnboarding(invites, users, clients)
+    invite = invites.save(Invite(id=None, token="abc", admin_id=42, status=InviteStatus.PENDING))
+    ClaimInvite(invites).execute(InviteClaim(invite_token="abc", telegram_id=999, display_name="Jane", email="jane@x.com"))
 
-    client = use_case.execute(_submission(invite.token))
+    assert clients.list_all() == []
 
+    client = ConfirmPhoneAndActivateClient(invites, users, clients).execute(
+        PhoneConfirmation(telegram_id=999, phone="+389700000000")
+    )
+
+    assert client is not None
     assert client.admin_id == 42
     assert clients.get_by_id(client.id) is not None
+    assert users.get_by_telegram_id(999).phone == "+389700000000"
     assert invites.get_by_token("abc").status is InviteStatus.USED
 
 
-def test_onboarding_rejects_reused_invite():
+def test_phone_confirmation_without_a_claimed_invite_does_nothing():
     invites = InMemoryInviteRepository()
-    invite = invites.save(Invite(id=None, token="abc", admin_id=42, status=InviteStatus.PENDING))
-    use_case = CompleteOnboarding(invites, InMemoryUserRepository(), InMemoryClientRepository())
-    use_case.execute(_submission(invite.token))
+    users = InMemoryUserRepository()
+    clients = InMemoryClientRepository()
 
-    with pytest.raises(InvalidInviteError):
-        use_case.execute(_submission(invite.token))
+    result = ConfirmPhoneAndActivateClient(invites, users, clients).execute(
+        PhoneConfirmation(telegram_id=12345, phone="+389700000000")
+    )
+
+    assert result is None
+    assert clients.list_all() == []

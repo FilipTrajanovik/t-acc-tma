@@ -1,33 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { getTelegramWebApp, requestPhoneNumber } from "@/lib/telegram";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 
+type Step = "form" | "waiting-for-phone" | "error";
+
 export default function OnboardPage() {
   const params = useParams<{ token: string }>();
   const router = useRouter();
   const [email, setEmail] = useState("");
-  const [phoneShared, setPhoneShared] = useState(false);
+  const [step, setStep] = useState<Step>("form");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  async function handleSharePhone() {
-    const shared = await requestPhoneNumber();
-    setPhoneShared(shared);
+  useEffect(() => () => {
+    if (pollRef.current) clearInterval(pollRef.current);
+  }, []);
+
+  function startPollingForPhoneConfirmation() {
+    pollRef.current = setInterval(async () => {
+      const result = await api.getInviteStatus(params.token).catch(() => null);
+      if (result?.status === "used") {
+        if (pollRef.current) clearInterval(pollRef.current);
+        router.replace("/my-account");
+      }
+    }, 2000);
   }
 
   async function handleSubmit() {
     const user = getTelegramWebApp()?.initDataUnsafe.user;
     if (!user) {
       setError("Could not read your Telegram profile. Please reopen this link from Telegram.");
-      return;
-    }
-    if (!phoneShared) {
-      setError("Please share your phone number first.");
       return;
     }
     if (!email.includes("@")) {
@@ -38,16 +46,19 @@ export default function OnboardPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await api.completeOnboarding({
-        invite_token: params.token,
-        telegram_id: user.id,
-        display_name: [user.first_name, user.last_name].filter(Boolean).join(" "),
-        phone: "shared-via-telegram",
-        email,
-      });
-      router.replace("/my-account");
+      const displayName = [user.first_name, user.last_name].filter(Boolean).join(" ");
+      await api.claimInvite(params.token, user.id, displayName, email);
+
+      // Telegram only delivers the phone number to the bot, as a contact
+      // message, once the user taps "Share" in this native prompt — never
+      // directly to this page. Our backend activates the account only after
+      // that bot webhook confirms it, so we poll until it does.
+      await requestPhoneNumber();
+      setStep("waiting-for-phone");
+      startPollingForPhoneConfirmation();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not complete onboarding.");
+      setError(err instanceof Error ? err.message : "Could not start onboarding.");
+      setStep("error");
     } finally {
       setSubmitting(false);
     }
@@ -56,35 +67,38 @@ export default function OnboardPage() {
   return (
     <main className="mx-auto max-w-md space-y-6 p-6">
       <h1 className="text-2xl font-semibold text-navy-deep">Set up your account</h1>
-      <Card className="space-y-4">
-        <div>
-          <p className="mb-2 text-sm text-text-muted">1. Share your phone number</p>
-          <Button variant={phoneShared ? "secondary" : "primary"} onClick={handleSharePhone} className="w-full">
-            {phoneShared ? "Phone number shared ✓" : "Share phone number"}
+
+      {step !== "waiting-for-phone" && (
+        <Card className="space-y-4">
+          <div>
+            <label className="mb-1 block text-sm text-text-muted">Your email address</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-control border border-gray-300 px-3 py-2"
+              placeholder="you@example.com"
+            />
+          </div>
+
+          <Button onClick={handleSubmit} disabled={submitting} className="w-full">
+            {submitting ? "Starting…" : "Continue and share phone number"}
           </Button>
-        </div>
 
-        <div>
-          <label className="mb-1 block text-sm text-text-muted">2. Your email address</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-control border border-gray-300 px-3 py-2"
-            placeholder="you@example.com"
-          />
-        </div>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+        </Card>
+      )}
 
-        <p className="text-xs text-text-muted">
-          3. Make sure notifications are enabled for this bot so your admin can reach you.
-        </p>
-
-        <Button onClick={handleSubmit} disabled={submitting} className="w-full">
-          {submitting ? "Activating…" : "Activate my account"}
-        </Button>
-
-        {error && <p className="text-sm text-red-600">{error}</p>}
-      </Card>
+      {step === "waiting-for-phone" && (
+        <Card className="space-y-3">
+          <p className="text-sm text-navy-deep">
+            Almost done — tap <strong>Share</strong> on the Telegram prompt to confirm your phone number.
+          </p>
+          <p className="text-sm text-text-muted">
+            Your account activates automatically as soon as we receive it. You cannot use the app until you do this.
+          </p>
+        </Card>
+      )}
     </main>
   );
 }

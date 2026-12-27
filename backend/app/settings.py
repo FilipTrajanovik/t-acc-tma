@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     telegram_bot_token: str
     telegram_bot_username: str
+    telegram_webhook_secret: str
 
     supabase_url: str
     supabase_service_role_key: str

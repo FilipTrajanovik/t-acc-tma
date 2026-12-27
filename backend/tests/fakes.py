@@ -68,6 +68,12 @@ class InMemoryInviteRepository(InviteRepository):
     def get_by_token(self, token: str) -> Invite | None:
         return self._rows.get(token)
 
+    def get_by_telegram_id_and_status(self, telegram_id: int, status) -> Invite | None:
+        return next(
+            (invite for invite in self._rows.values() if invite.telegram_id == telegram_id and invite.status == status),
+            None,
+        )
+
     def save(self, invite: Invite) -> Invite:
         if invite.id is None:
             invite.id = self._next_id

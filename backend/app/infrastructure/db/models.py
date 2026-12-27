@@ -42,6 +42,9 @@ class InviteModel(Base):
     token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     admin_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     status: Mapped[str] = mapped_column(String(20), default="pending")
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    display_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

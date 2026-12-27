@@ -126,6 +126,9 @@ def _invite_to_domain(row: InviteModel) -> Invite:
         token=row.token,
         admin_id=row.admin_id,
         status=InviteStatus(row.status),
+        telegram_id=row.telegram_id,
+        display_name=row.display_name,
+        email=row.email,
         created_at=row.created_at,
         used_at=row.used_at,
     )
@@ -139,6 +142,12 @@ class SqlInviteRepository(InviteRepository):
         row = self._session.scalar(select(InviteModel).where(InviteModel.token == token))
         return _invite_to_domain(row) if row else None
 
+    def get_by_telegram_id_and_status(self, telegram_id: int, status: InviteStatus) -> Invite | None:
+        row = self._session.scalar(
+            select(InviteModel).where(InviteModel.telegram_id == telegram_id, InviteModel.status == status.value)
+        )
+        return _invite_to_domain(row) if row else None
+
     def save(self, invite: Invite) -> Invite:
         if invite.id is None:
             row = InviteModel(token=invite.token, admin_id=invite.admin_id, status=invite.status.value)
@@ -146,6 +155,9 @@ class SqlInviteRepository(InviteRepository):
         else:
             row = self._session.get(InviteModel, invite.id)
             row.status = invite.status.value
+            row.telegram_id = invite.telegram_id
+            row.display_name = invite.display_name
+            row.email = invite.email
             row.used_at = invite.used_at
         self._session.commit()
         self._session.refresh(row)

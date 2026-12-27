@@ -60,14 +60,20 @@ in devtools before loading the page.
 ## Deployment
 
 - **Frontend → Vercel**: import the repo, set the root directory to
-  `frontend`, add `NEXT_PUBLIC_API_URL` (your Render backend URL) and
-  `NEXT_PUBLIC_BOT_USERNAME`.
-- **Backend → Render**: new Web Service from this repo, root directory
-  `backend`, uses `render.yaml`. Set `DATABASE_URL`, `JWT_SECRET`,
-  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `SUPABASE_URL`,
-  `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ALLOW_ORIGINS` (your Vercel URL) as
-  environment variables in the Render dashboard — never commit real values.
-- Railway works the same way if you prefer it over Render.
+  `frontend`, add `NEXT_PUBLIC_API_URL` (your Railway backend URL, with
+  `/api/v1` appended) and `NEXT_PUBLIC_BOT_USERNAME`.
+- **Backend → Railway**: new project from this GitHub repo, root directory
+  `backend`. Railway's Nixpacks builder auto-detects Python from
+  `requirements.txt`; `railway.json` sets the start command (`alembic
+  upgrade head && uvicorn ...`). Add a Postgres plugin or point
+  `DATABASE_URL` at your existing Neon database, plus `JWT_SECRET`,
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`,
+  `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ALLOW_ORIGINS` (your
+  Vercel URL) as environment variables in the Railway dashboard — never
+  commit real values. Railway assigns a public domain under Settings →
+  Networking once deployed.
+- Render or Fly.io work the same way if you'd rather use one of those
+  instead of Railway.
 
 ## Known limitations in this pass
 
