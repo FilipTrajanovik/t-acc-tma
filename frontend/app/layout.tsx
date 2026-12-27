@@ -9,7 +9,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "MY ACCOUNT",
-  description: "Your child's investment account",
+  description: "Your investment account",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
