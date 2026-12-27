@@ -21,5 +21,14 @@ class Settings(BaseSettings):
 
     cors_allow_origins: list[str] = ["*"]
 
+    @property
+    def sqlalchemy_database_url(self) -> str:
+        """Force the psycopg2 driver: a plain postgresql:// URL can otherwise
+        resolve to a different driver depending on what's importable, which
+        is not necessarily what requirements.txt installs."""
+        if self.database_url.startswith("postgresql://"):
+            return self.database_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+        return self.database_url
+
 
 settings = Settings()
