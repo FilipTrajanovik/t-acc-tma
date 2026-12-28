@@ -15,6 +15,7 @@ class TelegramInitData:
     telegram_id: int
     first_name: str
     last_name: str | None
+    username: str | None
 
 
 class InitDataVerifier:
@@ -48,4 +49,5 @@ class InitDataVerifier:
             telegram_id=user["id"],
             first_name=user.get("first_name", ""),
             last_name=user.get("last_name"),
+            username=user.get("username"),
         )

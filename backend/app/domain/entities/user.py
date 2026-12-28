@@ -14,6 +14,7 @@ class User:
     display_name: str
     email: str | None
     phone: str | None
+    username: str | None = None
     superadmin_id: int | None = None
     created_at: datetime | None = None
     default_balance_cents: int = 0

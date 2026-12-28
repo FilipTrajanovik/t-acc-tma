@@ -11,6 +11,7 @@ from app.domain.value_objects.role import Role
 class TelegramProfile:
     telegram_id: int
     display_name: str
+    username: str | None = None
 
 
 class AuthenticateTelegramUser:
@@ -22,6 +23,9 @@ class AuthenticateTelegramUser:
     def execute(self, profile: TelegramProfile) -> User:
         existing = self._users.get_by_telegram_id(profile.telegram_id)
         if existing is not None:
+            if existing.username != profile.username:
+                existing.username = profile.username
+                existing = self._users.save(existing)
             return existing
 
         return self._users.save(
@@ -32,5 +36,6 @@ class AuthenticateTelegramUser:
                 display_name=profile.display_name,
                 email=None,
                 phone=None,
+                username=profile.username,
             )
         )

@@ -23,3 +23,7 @@ class UserSummaryResponse(BaseModel):
     display_name: str
     email: str | None
     phone: str | None
+
+
+class ContactAdminMessageRequest(BaseModel):
+    text: str

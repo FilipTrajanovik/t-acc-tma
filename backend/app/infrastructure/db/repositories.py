@@ -37,6 +37,7 @@ def _user_to_domain(row: UserModel) -> User:
         display_name=row.display_name,
         email=row.email,
         phone=row.phone,
+        username=row.username,
         superadmin_id=row.superadmin_id,
         created_at=row.created_at,
         default_balance_cents=row.default_balance_cents,
@@ -76,6 +77,7 @@ class SqlUserRepository(UserRepository):
                 display_name=user.display_name,
                 email=user.email,
                 phone=user.phone,
+                username=user.username,
                 superadmin_id=user.superadmin_id,
                 default_balance_cents=user.default_balance_cents,
                 default_currency=user.default_currency,
@@ -91,6 +93,7 @@ class SqlUserRepository(UserRepository):
             row.display_name = user.display_name
             row.email = user.email
             row.phone = user.phone
+            row.username = user.username
             row.superadmin_id = user.superadmin_id
             row.default_balance_cents = user.default_balance_cents
             row.default_currency = user.default_currency

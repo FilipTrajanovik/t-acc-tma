@@ -8,7 +8,7 @@ from app.interfaces.api.deps import get_container, get_current_user
 from app.interfaces.schemas.client import ClientSummaryResponse, WithdrawalRequest, WithdrawalResponse
 from app.interfaces.schemas.deposit_address import DepositAddressResponse
 from app.interfaces.schemas.document import DocumentResponse
-from app.interfaces.schemas.user import ProfileResponse, UpdateProfileRequest
+from app.interfaces.schemas.user import ContactAdminMessageRequest, ProfileResponse, UpdateProfileRequest
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -120,9 +120,31 @@ def list_my_deposit_addresses(
 def get_admin_contact(
     user: AuthenticatedUser = Depends(get_current_user),
     container: Container = Depends(get_container),
-) -> dict[str, str]:
+) -> dict[str, str | None]:
     client = _client_for(container, user)
     admin = container.users.get_by_id(client.admin_id)
     if admin is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Admin not found")
-    return {"deep_link": f"tg://user?id={admin.telegram_id}"}
+
+    # tg://user?id=... can't be opened from inside the Mini App's own webview;
+    # only a real t.me link (which needs the admin's username) can be, via
+    # Telegram.WebApp.openTelegramLink on the frontend.
+    if not admin.username:
+        return {"deep_link": None, "message": "Your admin hasn't set a Telegram username yet."}
+    return {"deep_link": f"https://t.me/{admin.username}", "message": None}
+
+
+@router.post("/contact-admin/message")
+def send_admin_message(
+    body: ContactAdminMessageRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> dict[str, str]:
+    """Relays a message to the admin via the bot — works even without a
+    username, since it only needs the admin's telegram_id."""
+    client = _client_for(container, user)
+    admin = container.users.get_by_id(client.admin_id)
+    if admin is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Admin not found")
+    container.bot_client.send_message(admin.telegram_id, f"{user.display_name} says: {body.text}")
+    return {"status": "sent"}

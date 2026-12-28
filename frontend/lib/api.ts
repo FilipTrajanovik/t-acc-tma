@@ -54,7 +54,11 @@ export const api = {
 
   listMyDocuments: (token: string) => request<DocumentSummary[]>("/me/documents", { method: "GET" }, token),
 
-  getAdminContact: (token: string) => request<{ deep_link: string }>("/me/contact-admin", { method: "GET" }, token),
+  getAdminContact: (token: string) =>
+    request<{ deep_link: string | null; message: string | null }>("/me/contact-admin", { method: "GET" }, token),
+
+  sendAdminMessage: (token: string, text: string) =>
+    request<{ status: string }>("/me/contact-admin/message", { method: "POST", body: JSON.stringify({ text }) }, token),
 
   createInvite: (token: string) =>
     request<{ token: string; deep_link: string }>("/admin/invites", { method: "POST" }, token),

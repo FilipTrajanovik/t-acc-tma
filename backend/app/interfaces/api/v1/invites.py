@@ -21,6 +21,13 @@ def claim_invite(
         invite = container.claim_invite().execute(claim)
     except InvalidInviteError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+
+    admin = container.users.get_by_id(invite.admin_id)
+    if admin is not None:
+        container.bot_client.send_message(
+            admin.telegram_id,
+            f"{body.display_name} opened your invite link and started onboarding.",
+        )
     return InviteStatusResponse(status=invite.status.value)
 
 

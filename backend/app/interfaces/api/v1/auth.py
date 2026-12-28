@@ -21,7 +21,7 @@ def authenticate_with_telegram(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error
 
     display_name = " ".join(filter(None, [identity.first_name, identity.last_name])) or f"User {identity.telegram_id}"
-    profile = TelegramProfile(telegram_id=identity.telegram_id, display_name=display_name)
+    profile = TelegramProfile(telegram_id=identity.telegram_id, display_name=display_name, username=identity.username)
     user = container.authenticate_telegram_user().execute(profile)
 
     token = container.jwt_sessions.issue(

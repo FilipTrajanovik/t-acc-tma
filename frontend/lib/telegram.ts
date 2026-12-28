@@ -4,6 +4,7 @@ export interface TelegramWebApp {
   ready: () => void;
   expand: () => void;
   requestContact: (callback: (shared: boolean) => void) => void;
+  openTelegramLink: (url: string) => void;
   BackButton: {
     show: () => void;
     hide: () => void;
@@ -37,6 +38,15 @@ export function requestPhoneNumber(): Promise<boolean> {
     }
     webApp.requestContact((shared) => resolve(shared));
   });
+}
+
+export function openTelegramLink(url: string): void {
+  const webApp = getTelegramWebApp();
+  if (webApp?.openTelegramLink) {
+    webApp.openTelegramLink(url);
+  } else {
+    window.open(url, "_blank");
+  }
 }
 
 export function botDeepLink(botUsername: string, startParam?: string): string {
