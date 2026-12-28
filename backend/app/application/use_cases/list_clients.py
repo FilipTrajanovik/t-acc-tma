@@ -26,6 +26,7 @@ class ListClients:
     def _to_summary(self, client) -> ClientSummary:
         user = self._users.get_by_id(client.user_id)
         display_name = user.display_name if user else f"Client #{client.id}"
+        admin = self._users.get_by_id(client.admin_id)
         return ClientSummary(
             id=client.id,
             display_name=display_name,
@@ -33,4 +34,6 @@ class ListClients:
             currency=client.balance.currency,
             fee_cents=client.fee.cents,
             fee_paid=client.fee_paid,
+            admin_id=client.admin_id,
+            admin_display_name=admin.display_name if admin else None,
         )

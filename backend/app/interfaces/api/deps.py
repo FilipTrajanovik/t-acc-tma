@@ -23,9 +23,15 @@ def get_current_user(
     container: Container = Depends(get_container),
 ) -> AuthenticatedUser:
     try:
-        return container.jwt_sessions.verify(credentials.credentials)
+        authenticated = container.jwt_sessions.verify(credentials.credentials)
     except Exception as error:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired session") from error
+
+    # A deleted user's token still verifies (it's just a signature check), so
+    # confirm the row still exists — otherwise force them back through sign-in.
+    if container.users.get_by_id(authenticated.id) is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account no longer exists")
+    return authenticated
 
 
 def require_role(*allowed: Role) -> Callable[[AuthenticatedUser], AuthenticatedUser]:

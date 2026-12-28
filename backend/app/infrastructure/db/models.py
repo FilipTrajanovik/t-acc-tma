@@ -22,6 +22,14 @@ class UserModel(Base):
     superadmin_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    # Defaults an admin configures for their own newly-activated clients.
+    default_balance_cents: Mapped[int] = mapped_column(Integer, default=0)
+    default_currency: Mapped[str] = mapped_column(String(3), default="EUR")
+    default_btc_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    default_eth_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    default_xrp_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    default_usdt_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
 
 class ClientModel(Base):
     __tablename__ = "clients"

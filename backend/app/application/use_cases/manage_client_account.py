@@ -22,6 +22,11 @@ class ManageClientAccount:
         client.set_fee(fee, paid)
         return self._clients.save(client)
 
+    def reassign_admin(self, client_id: int, new_admin_id: int) -> Client:
+        client = self._get(client_id)
+        client.admin_id = new_admin_id
+        return self._clients.save(client)
+
     def _get(self, client_id: int) -> Client:
         client = self._clients.get_by_id(client_id)
         if client is None:

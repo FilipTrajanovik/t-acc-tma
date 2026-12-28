@@ -68,12 +68,40 @@ in devtools before loading the page.
   upgrade head && uvicorn ...`). Add a Postgres plugin or point
   `DATABASE_URL` at your existing Neon database, plus `JWT_SECRET`,
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`,
-  `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ALLOW_ORIGINS` (your
-  Vercel URL) as environment variables in the Railway dashboard — never
-  commit real values. Railway assigns a public domain under Settings →
-  Networking once deployed.
+  `TELEGRAM_MINI_APP_SHORT_NAME`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `CORS_ALLOW_ORIGINS` (your Vercel URL) as environment variables in the
+  Railway dashboard — never commit real values. Railway assigns a public
+  domain under Settings → Networking once deployed.
+- **Telegram Mini App short name**: in BotFather, run `/newapp` on your bot,
+  set its URL to your Vercel deployment, and give it a short name (e.g.
+  `app`). Without this, invite links (`t.me/<bot>?startapp=...`) only open a
+  chat with the bot instead of launching the Mini App directly — set
+  `TELEGRAM_MINI_APP_SHORT_NAME` to that short name so generated invite
+  links become `t.me/<bot>/<short_name>?startapp=...`.
 - Render or Fly.io work the same way if you'd rather use one of those
   instead of Railway.
+
+## Registering the Telegram webhook
+
+The `/api/v1/telegram/webhook` endpoint only receives updates once Telegram
+is told to send them there. A claimed invite stays stuck in "claimed" and
+never becomes a real client (the admin never sees them in their client
+list) until this is done, because the client record is only created when
+that webhook delivers the invitee's shared phone number. Register it once
+per deployment by calling, from your own machine (never share your bot
+token with anyone else):
+
+```
+curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook?url=<RAILWAY_BACKEND_URL>/api/v1/telegram/webhook&secret_token=<TELEGRAM_WEBHOOK_SECRET>"
+```
+
+Then check it took effect:
+
+```
+curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getWebhookInfo"
+```
+
+`url` should match your backend and `last_error_message` should be empty.
 
 ## Known limitations in this pass
 

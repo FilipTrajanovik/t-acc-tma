@@ -21,6 +21,8 @@ class ClientSummary:
     currency: str
     fee_cents: int
     fee_paid: bool
+    admin_id: int | None = None
+    admin_display_name: str | None = None
 
 
 @dataclass(frozen=True)

@@ -4,12 +4,15 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from app.domain.entities.client import Client
+from app.domain.entities.deposit_address import DepositAddress
 from app.domain.entities.invite import Invite, InviteStatus
 from app.domain.entities.user import User
 from app.domain.exceptions import InvalidInviteError
 from app.domain.repositories.client_repository import ClientRepository
+from app.domain.repositories.deposit_address_repository import DepositAddressRepository
 from app.domain.repositories.invite_repository import InviteRepository
 from app.domain.repositories.user_repository import UserRepository
+from app.domain.value_objects.crypto_currency import CryptoCurrency
 from app.domain.value_objects.money import Money
 from app.domain.value_objects.role import Role
 
@@ -54,10 +57,12 @@ class ConfirmPhoneAndActivateClient:
         invite_repository: InviteRepository,
         user_repository: UserRepository,
         client_repository: ClientRepository,
+        deposit_address_repository: DepositAddressRepository,
     ) -> None:
         self._invites = invite_repository
         self._users = user_repository
         self._clients = client_repository
+        self._deposit_addresses = deposit_address_repository
 
     def execute(self, confirmation: PhoneConfirmation) -> Client | None:
         invite = self._find_claimed_invite(confirmation.telegram_id)
@@ -79,16 +84,34 @@ class ConfirmPhoneAndActivateClient:
             user.phone = confirmation.phone
         user = self._users.save(user)
 
+        admin = self._users.get_by_id(invite.admin_id)
+        opening_balance = (
+            Money(admin.default_balance_cents, admin.default_currency) if admin is not None else Money.zero()
+        )
+
         client = self._clients.save(
             Client(
                 id=None,
                 user_id=user.id,
                 admin_id=invite.admin_id,
-                balance=Money.zero(),
+                balance=opening_balance,
                 fee=Money.zero(),
                 fee_paid=False,
             )
         )
+
+        if admin is not None:
+            default_addresses = {
+                CryptoCurrency.BTC: admin.default_btc_address,
+                CryptoCurrency.ETH: admin.default_eth_address,
+                CryptoCurrency.XRP: admin.default_xrp_address,
+                CryptoCurrency.USDT: admin.default_usdt_address,
+            }
+            for currency, address in default_addresses.items():
+                if address:
+                    self._deposit_addresses.save(
+                        DepositAddress(id=None, client_id=client.id, currency=currency, address=address)
+                    )
 
         invite.mark_used(datetime.now(timezone.utc))
         self._invites.save(invite)

@@ -8,8 +8,10 @@ from app.application.use_cases.assign_role import AssignRole
 from app.application.use_cases.authenticate_telegram_user import AuthenticateTelegramUser
 from app.application.use_cases.complete_onboarding import ClaimInvite, ConfirmPhoneAndActivateClient
 from app.application.use_cases.create_invite import CreateInvite
+from app.application.use_cases.delete_user import DeleteUser
 from app.application.use_cases.list_clients import ListClients
 from app.application.use_cases.list_users import ListUsers
+from app.application.use_cases.manage_admin_defaults import ManageAdminDefaults
 from app.application.use_cases.manage_client_account import ManageClientAccount
 from app.application.use_cases.manage_deposit_addresses import ManageDepositAddresses
 from app.application.use_cases.manage_documents import ManageDocuments
@@ -86,7 +88,10 @@ class Container:
         return ClaimInvite(self.invites)
 
     def confirm_phone_and_activate_client(self) -> ConfirmPhoneAndActivateClient:
-        return ConfirmPhoneAndActivateClient(self.invites, self.users, self.clients)
+        return ConfirmPhoneAndActivateClient(self.invites, self.users, self.clients, self.deposit_addresses)
+
+    def manage_admin_defaults(self) -> ManageAdminDefaults:
+        return ManageAdminDefaults(self.users)
 
     def manage_client_account(self) -> ManageClientAccount:
         return ManageClientAccount(self.clients)
@@ -99,6 +104,9 @@ class Container:
 
     def assign_role(self) -> AssignRole:
         return AssignRole(self.users)
+
+    def delete_user(self) -> DeleteUser:
+        return DeleteUser(self.users)
 
     def list_clients(self) -> ListClients:
         return ListClients(self.clients, self.users)

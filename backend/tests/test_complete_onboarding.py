@@ -7,8 +7,16 @@ from app.application.use_cases.complete_onboarding import (
     PhoneConfirmation,
 )
 from app.domain.entities.invite import Invite, InviteStatus
+from app.domain.entities.user import User
 from app.domain.exceptions import InvalidInviteError
-from tests.fakes import InMemoryClientRepository, InMemoryInviteRepository, InMemoryUserRepository
+from app.domain.value_objects.crypto_currency import CryptoCurrency
+from app.domain.value_objects.role import Role
+from tests.fakes import (
+    InMemoryClientRepository,
+    InMemoryDepositAddressRepository,
+    InMemoryInviteRepository,
+    InMemoryUserRepository,
+)
 
 
 def test_claiming_invite_moves_it_to_claimed_without_creating_a_client():
@@ -42,7 +50,7 @@ def test_client_is_only_activated_once_phone_is_confirmed_by_the_bot():
 
     assert clients.list_all() == []
 
-    client = ConfirmPhoneAndActivateClient(invites, users, clients).execute(
+    client = ConfirmPhoneAndActivateClient(invites, users, clients, InMemoryDepositAddressRepository()).execute(
         PhoneConfirmation(telegram_id=999, phone="+389700000000")
     )
 
@@ -53,12 +61,47 @@ def test_client_is_only_activated_once_phone_is_confirmed_by_the_bot():
     assert invites.get_by_token("abc").status is InviteStatus.USED
 
 
+def test_new_client_starts_with_their_admins_default_balance_and_deposit_addresses():
+    invites = InMemoryInviteRepository()
+    users = InMemoryUserRepository()
+    clients = InMemoryClientRepository()
+    deposit_addresses = InMemoryDepositAddressRepository()
+
+    admin = users.save(
+        User(
+            id=None,
+            telegram_id=1,
+            role=Role.ADMIN,
+            display_name="Admin",
+            email=None,
+            phone=None,
+            default_balance_cents=50000,
+            default_currency="EUR",
+            default_btc_address="bc1qexample",
+        )
+    )
+    invites.save(Invite(id=None, token="abc", admin_id=admin.id, status=InviteStatus.PENDING))
+    ClaimInvite(invites).execute(InviteClaim(invite_token="abc", telegram_id=999, display_name="Jane", email="jane@x.com"))
+
+    client = ConfirmPhoneAndActivateClient(invites, users, clients, deposit_addresses).execute(
+        PhoneConfirmation(telegram_id=999, phone="+389700000000")
+    )
+
+    assert client is not None
+    assert client.balance.cents == 50000
+    assert client.balance.currency == "EUR"
+    addresses = deposit_addresses.list_by_client(client.id)
+    assert len(addresses) == 1
+    assert addresses[0].currency == CryptoCurrency.BTC
+    assert addresses[0].address == "bc1qexample"
+
+
 def test_phone_confirmation_without_a_claimed_invite_does_nothing():
     invites = InMemoryInviteRepository()
     users = InMemoryUserRepository()
     clients = InMemoryClientRepository()
 
-    result = ConfirmPhoneAndActivateClient(invites, users, clients).execute(
+    result = ConfirmPhoneAndActivateClient(invites, users, clients, InMemoryDepositAddressRepository()).execute(
         PhoneConfirmation(telegram_id=12345, phone="+389700000000")
     )
 

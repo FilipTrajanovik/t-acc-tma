@@ -10,6 +10,10 @@ class PermissionDeniedError(DomainError):
     pass
 
 
+class ConflictError(DomainError):
+    pass
+
+
 class InvalidInviteError(DomainError):
     pass
 

@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     telegram_bot_token: str
     telegram_bot_username: str
     telegram_webhook_secret: str
+    telegram_mini_app_short_name: str = ""
 
     supabase_url: str
     supabase_service_role_key: str

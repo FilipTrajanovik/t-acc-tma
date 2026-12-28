@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.domain.entities.client import Client
@@ -9,6 +9,7 @@ from app.domain.entities.document import Document
 from app.domain.entities.invite import Invite, InviteStatus
 from app.domain.entities.user import User
 from app.domain.entities.withdrawal import Withdrawal, WithdrawalStatus
+from app.domain.exceptions import ConflictError
 from app.domain.repositories.client_repository import ClientRepository
 from app.domain.repositories.deposit_address_repository import DepositAddressRepository
 from app.domain.repositories.document_repository import DocumentRepository
@@ -38,6 +39,12 @@ def _user_to_domain(row: UserModel) -> User:
         phone=row.phone,
         superadmin_id=row.superadmin_id,
         created_at=row.created_at,
+        default_balance_cents=row.default_balance_cents,
+        default_currency=row.default_currency,
+        default_btc_address=row.default_btc_address,
+        default_eth_address=row.default_eth_address,
+        default_xrp_address=row.default_xrp_address,
+        default_usdt_address=row.default_usdt_address,
     )
 
 
@@ -70,6 +77,12 @@ class SqlUserRepository(UserRepository):
                 email=user.email,
                 phone=user.phone,
                 superadmin_id=user.superadmin_id,
+                default_balance_cents=user.default_balance_cents,
+                default_currency=user.default_currency,
+                default_btc_address=user.default_btc_address,
+                default_eth_address=user.default_eth_address,
+                default_xrp_address=user.default_xrp_address,
+                default_usdt_address=user.default_usdt_address,
             )
             self._session.add(row)
         else:
@@ -79,9 +92,32 @@ class SqlUserRepository(UserRepository):
             row.email = user.email
             row.phone = user.phone
             row.superadmin_id = user.superadmin_id
+            row.default_balance_cents = user.default_balance_cents
+            row.default_currency = user.default_currency
+            row.default_btc_address = user.default_btc_address
+            row.default_eth_address = user.default_eth_address
+            row.default_xrp_address = user.default_xrp_address
+            row.default_usdt_address = user.default_usdt_address
         self._session.flush()
         self._session.refresh(row)
         return _user_to_domain(row)
+
+    def delete(self, user_id: int) -> None:
+        if self._session.scalar(select(ClientModel).where(ClientModel.admin_id == user_id)) is not None:
+            raise ConflictError("Reassign this admin's clients before deleting them")
+
+        client_row = self._session.scalar(select(ClientModel).where(ClientModel.user_id == user_id))
+        if client_row is not None:
+            self._session.execute(delete(WithdrawalModel).where(WithdrawalModel.client_id == client_row.id))
+            self._session.execute(delete(DocumentModel).where(DocumentModel.client_id == client_row.id))
+            self._session.execute(delete(DepositAddressModel).where(DepositAddressModel.client_id == client_row.id))
+            self._session.execute(delete(ClientModel).where(ClientModel.id == client_row.id))
+
+        self._session.execute(update(UserModel).where(UserModel.superadmin_id == user_id).values(superadmin_id=None))
+        self._session.execute(update(WithdrawalModel).where(WithdrawalModel.decided_by == user_id).values(decided_by=None))
+        self._session.execute(delete(InviteModel).where(InviteModel.admin_id == user_id))
+        self._session.execute(delete(UserModel).where(UserModel.id == user_id))
+        self._session.flush()
 
 
 def _client_to_domain(row: ClientModel) -> Client:
@@ -129,6 +165,7 @@ class SqlClientRepository(ClientRepository):
             self._session.add(row)
         else:
             row = self._session.get(ClientModel, client.id)
+            row.admin_id = client.admin_id
             row.balance_cents = client.balance.cents
             row.fee_cents = client.fee.cents
             row.fee_paid = client.fee_paid

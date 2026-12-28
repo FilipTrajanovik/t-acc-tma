@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 from app.application.dto import AuthenticatedUser
+from app.application.use_cases.manage_admin_defaults import AdminDefaults
 from app.container import Container
 from app.domain.exceptions import NotFoundError
 from app.domain.services.client_access_policy import ClientAccessPolicy
@@ -8,7 +9,14 @@ from app.domain.value_objects.crypto_currency import CryptoCurrency
 from app.domain.value_objects.money import Money
 from app.domain.value_objects.role import Role
 from app.interfaces.api.deps import get_container, require_role
-from app.interfaces.schemas.client import ClientSummaryResponse, SetBalanceRequest, SetFeeRequest
+from app.interfaces.schemas.client import (
+    ClientSummaryResponse,
+    DefaultClientSettingsRequest,
+    DefaultClientSettingsResponse,
+    SendClientMessageRequest,
+    SetBalanceRequest,
+    SetFeeRequest,
+)
 from app.interfaces.schemas.deposit_address import DepositAddressResponse, SetDepositAddressRequest
 from app.interfaces.schemas.document import DocumentResponse
 from app.interfaces.schemas.invite import InviteResponse, InviteSummaryResponse
@@ -35,7 +43,13 @@ def create_invite(
     container: Container = Depends(get_container),
 ) -> InviteResponse:
     invite = container.create_invite().execute(admin_id=user.id)
-    deep_link = f"https://t.me/{settings.telegram_bot_username}?startapp=invite_{invite.token}"
+    # A plain t.me/<bot>?startapp=... link opens the bot's chat, not the Mini
+    # App, unless the bot has a Mini App short name (BotFather -> /newapp)
+    # registered for direct links — that short name must be in the URL path.
+    bot_path = settings.telegram_bot_username
+    if settings.telegram_mini_app_short_name:
+        bot_path = f"{bot_path}/{settings.telegram_mini_app_short_name}"
+    deep_link = f"https://t.me/{bot_path}?startapp=invite_{invite.token}"
     return InviteResponse(token=invite.token, deep_link=deep_link)
 
 
@@ -165,3 +179,54 @@ def remove_client_deposit_address(
 ) -> None:
     _authorize_client_access(user, client_id, container)
     container.manage_deposit_addresses().remove_address(client_id, currency)
+
+
+@router.post("/clients/{client_id}/message")
+def send_client_message(
+    client_id: int,
+    body: SendClientMessageRequest,
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> dict[str, str]:
+    _authorize_client_access(user, client_id, container)
+    client = container.clients.get_by_id(client_id)
+    target_user = container.users.get_by_id(client.user_id)
+    if target_user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client has no linked user")
+    container.bot_client.send_message(target_user.telegram_id, body.text)
+    return {"status": "sent"}
+
+
+def _defaults_response(defaults: AdminDefaults) -> DefaultClientSettingsResponse:
+    return DefaultClientSettingsResponse(
+        default_balance_cents=defaults.balance.cents,
+        currency=defaults.balance.currency,
+        default_btc_address=defaults.btc_address,
+        default_eth_address=defaults.eth_address,
+        default_xrp_address=defaults.xrp_address,
+        default_usdt_address=defaults.usdt_address,
+    )
+
+
+@router.get("/settings/defaults", response_model=DefaultClientSettingsResponse)
+def get_default_client_settings(
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> DefaultClientSettingsResponse:
+    return _defaults_response(container.manage_admin_defaults().get(user.id))
+
+
+@router.put("/settings/defaults", response_model=DefaultClientSettingsResponse)
+def set_default_client_settings(
+    body: DefaultClientSettingsRequest,
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> DefaultClientSettingsResponse:
+    defaults = AdminDefaults(
+        balance=Money(body.default_balance_cents, body.currency),
+        btc_address=body.default_btc_address or None,
+        eth_address=body.default_eth_address or None,
+        xrp_address=body.default_xrp_address or None,
+        usdt_address=body.default_usdt_address or None,
+    )
+    return _defaults_response(container.manage_admin_defaults().set(user.id, defaults))

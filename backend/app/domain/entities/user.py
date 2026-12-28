@@ -16,3 +16,9 @@ class User:
     phone: str | None
     superadmin_id: int | None = None
     created_at: datetime | None = None
+    default_balance_cents: int = 0
+    default_currency: str = "EUR"
+    default_btc_address: str | None = None
+    default_eth_address: str | None = None
+    default_xrp_address: str | None = None
+    default_usdt_address: str | None = None

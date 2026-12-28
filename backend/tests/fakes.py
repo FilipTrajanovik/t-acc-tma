@@ -40,6 +40,9 @@ class InMemoryUserRepository(UserRepository):
         self._rows[user.id] = user
         return user
 
+    def delete(self, user_id: int) -> None:
+        self._rows.pop(user_id, None)
+
 
 class InMemoryClientRepository(ClientRepository):
     def __init__(self) -> None:

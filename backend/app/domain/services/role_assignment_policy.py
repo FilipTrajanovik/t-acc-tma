@@ -8,7 +8,7 @@ class RoleAssignmentPolicy:
     """Who may assign which role to whom."""
 
     _ASSIGNABLE_BY: dict[Role, set[Role]] = {
-        Role.OWNER: {Role.SUPERADMIN, Role.ADMIN},
+        Role.OWNER: {Role.SUPERADMIN, Role.ADMIN, Role.CLIENT},
         Role.SUPERADMIN: {Role.ADMIN},
     }
 

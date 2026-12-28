@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.application.dto import AuthenticatedUser
 from app.container import Container
-from app.domain.exceptions import NotFoundError, PermissionDeniedError
+from app.domain.exceptions import ConflictError, NotFoundError, PermissionDeniedError
 from app.domain.value_objects.role import Role
 from app.interfaces.api.deps import get_container, require_role
-from app.interfaces.schemas.client import ClientSummaryResponse
+from app.interfaces.schemas.client import ClientSummaryResponse, ReassignClientAdminRequest
 from app.interfaces.schemas.role import AssignRoleRequest
 from app.interfaces.schemas.user import UserSummaryResponse
 
@@ -57,3 +57,50 @@ def list_all_clients(
 ) -> list[ClientSummaryResponse]:
     summaries = container.list_clients().all_clients()
     return [ClientSummaryResponse(**summary.__dict__) for summary in summaries]
+
+
+@router.put("/clients/{client_id}/admin", response_model=ClientSummaryResponse)
+def reassign_client_admin(
+    client_id: int,
+    body: ReassignClientAdminRequest,
+    user: AuthenticatedUser = Depends(require_role(Role.OWNER)),
+    container: Container = Depends(get_container),
+) -> ClientSummaryResponse:
+    client = container.clients.get_by_id(client_id)
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Client {client_id} not found")
+
+    new_admin = container.users.get_by_id(body.admin_user_id)
+    if new_admin is None or new_admin.role not in (Role.ADMIN, Role.SUPERADMIN):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Target user is not an admin")
+
+    updated = container.manage_client_account().reassign_admin(client_id, body.admin_user_id)
+    owning_user = container.users.get_by_id(updated.user_id)
+    return ClientSummaryResponse(
+        id=updated.id,
+        display_name=owning_user.display_name if owning_user else f"Client #{updated.id}",
+        balance_cents=updated.balance.cents,
+        currency=updated.balance.currency,
+        fee_cents=updated.fee.cents,
+        fee_paid=updated.fee_paid,
+        admin_id=updated.admin_id,
+        admin_display_name=new_admin.display_name,
+    )
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: int,
+    user: AuthenticatedUser = Depends(require_role(Role.OWNER)),
+    container: Container = Depends(get_container),
+) -> None:
+    if user_id == user.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot delete your own account")
+    try:
+        container.delete_user().execute(user.role, user_id)
+    except PermissionDeniedError as error:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
+    except NotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except ConflictError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
