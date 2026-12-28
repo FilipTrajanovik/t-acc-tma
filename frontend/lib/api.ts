@@ -67,6 +67,15 @@ export const api = {
 
   listMyClients: (token: string) => request<ClientSummary[]>("/admin/clients", { method: "GET" }, token),
 
+  listWithdrawals: (token: string) =>
+    request<WithdrawalSummary[]>("/admin/withdrawals", { method: "GET" }, token),
+
+  approveWithdrawal: (token: string, withdrawalId: number) =>
+    request<WithdrawalSummary>(`/admin/withdrawals/${withdrawalId}/approve`, { method: "POST" }, token),
+
+  rejectWithdrawal: (token: string, withdrawalId: number) =>
+    request<WithdrawalSummary>(`/admin/withdrawals/${withdrawalId}/reject`, { method: "POST" }, token),
+
   setClientBalance: (token: string, clientId: number, balanceCents: number, currency = "USD") =>
     request<ClientSummary>(
       `/admin/clients/${clientId}/balance`,
@@ -227,6 +236,18 @@ export interface WithdrawalResponse {
   reason: string | null;
   message: string | null;
   withdrawal_id: number | null;
+}
+
+export interface WithdrawalSummary {
+  id: number;
+  client_id: number;
+  client_display_name: string;
+  amount_cents: number;
+  currency: string;
+  status: "pending" | "approved" | "rejected" | "paid";
+  requested_at: string | null;
+  decided_at: string | null;
+  decided_by: number | null;
 }
 
 export interface DocumentSummary {

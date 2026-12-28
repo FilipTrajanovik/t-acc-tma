@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
-from app.application.dto import AuthenticatedUser
+from app.application.dto import AuthenticatedUser, WithdrawalSummary
 from app.application.use_cases.manage_admin_defaults import AdminDefaults
 from app.container import Container
-from app.domain.exceptions import NotFoundError
+from app.domain.exceptions import ConflictError, NotFoundError
 from app.domain.services.client_access_policy import ClientAccessPolicy
 from app.domain.value_objects.crypto_currency import CryptoCurrency
 from app.domain.value_objects.money import Money
@@ -16,6 +16,7 @@ from app.interfaces.schemas.client import (
     SendClientMessageRequest,
     SetBalanceRequest,
     SetFeeRequest,
+    WithdrawalSummaryResponse,
 )
 from app.interfaces.schemas.deposit_address import DepositAddressResponse, SetDepositAddressRequest
 from app.interfaces.schemas.document import DocumentResponse
@@ -195,6 +196,108 @@ def send_client_message(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client has no linked user")
     container.bot_client.send_message(target_user.telegram_id, body.text)
     return {"status": "sent"}
+
+
+def _withdrawal_summary_response(summary) -> WithdrawalSummaryResponse:
+    return WithdrawalSummaryResponse(
+        id=summary.id,
+        client_id=summary.client_id,
+        client_display_name=summary.client_display_name,
+        amount_cents=summary.amount_cents,
+        currency=summary.currency,
+        status=summary.status,
+        requested_at=summary.requested_at,
+        decided_at=summary.decided_at,
+        decided_by=summary.decided_by,
+    )
+
+
+@router.get("/withdrawals", response_model=list[WithdrawalSummaryResponse])
+def list_withdrawals(
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> list[WithdrawalSummaryResponse]:
+    list_withdrawals_use_case = container.list_withdrawals()
+    if user.role == Role.OWNER:
+        summaries = list_withdrawals_use_case.all_withdrawals()
+    elif user.role == Role.SUPERADMIN:
+        summaries = list_withdrawals_use_case.for_superadmin(user.id)
+    else:
+        summaries = list_withdrawals_use_case.for_admin(user.id)
+    return [_withdrawal_summary_response(summary) for summary in summaries]
+
+
+@router.post("/withdrawals/{withdrawal_id}/approve", response_model=WithdrawalSummaryResponse)
+def approve_withdrawal(
+    withdrawal_id: int,
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> WithdrawalSummaryResponse:
+    withdrawal = container.withdrawals.get_by_id(withdrawal_id)
+    if withdrawal is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Withdrawal {withdrawal_id} not found")
+    _authorize_client_access(user, withdrawal.client_id, container)
+    try:
+        decided = container.decide_withdrawal().approve(withdrawal_id, user.id)
+    except NotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except ConflictError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+
+    client = container.clients.get_by_id(decided.client_id)
+    if client is not None:
+        client_user = container.users.get_by_id(client.user_id)
+        if client_user is not None:
+            container.bot_client.send_message(
+                client_user.telegram_id,
+                f"Your withdrawal of {decided.amount.amount:.2f} {decided.amount.currency} was approved.",
+            )
+    return _withdrawal_summary_response(_to_summary_from_entity(decided, container))
+
+
+def _to_summary_from_entity(withdrawal, container: Container) -> WithdrawalSummary:
+    client = container.clients.get_by_id(withdrawal.client_id)
+    client_user = container.users.get_by_id(client.user_id) if client else None
+    display_name = client_user.display_name if client_user else f"Client #{withdrawal.client_id}"
+    return WithdrawalSummary(
+        id=withdrawal.id,
+        client_id=withdrawal.client_id,
+        client_display_name=display_name,
+        amount_cents=withdrawal.amount.cents,
+        currency=withdrawal.amount.currency,
+        status=withdrawal.status.value,
+        requested_at=withdrawal.requested_at,
+        decided_at=withdrawal.decided_at,
+        decided_by=withdrawal.decided_by,
+    )
+
+
+@router.post("/withdrawals/{withdrawal_id}/reject", response_model=WithdrawalSummaryResponse)
+def reject_withdrawal(
+    withdrawal_id: int,
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> WithdrawalSummaryResponse:
+    withdrawal = container.withdrawals.get_by_id(withdrawal_id)
+    if withdrawal is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Withdrawal {withdrawal_id} not found")
+    _authorize_client_access(user, withdrawal.client_id, container)
+    try:
+        decided = container.decide_withdrawal().reject(withdrawal_id, user.id)
+    except NotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except ConflictError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+
+    client = container.clients.get_by_id(decided.client_id)
+    if client is not None:
+        client_user = container.users.get_by_id(client.user_id)
+        if client_user is not None:
+            container.bot_client.send_message(
+                client_user.telegram_id,
+                f"Your withdrawal of {decided.amount.amount:.2f} {decided.amount.currency} was rejected. Contact your admin for details.",
+            )
+    return _withdrawal_summary_response(_to_summary_from_entity(decided, container))
 
 
 def _defaults_response(defaults: AdminDefaults) -> DefaultClientSettingsResponse:

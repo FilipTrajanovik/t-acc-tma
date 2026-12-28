@@ -292,19 +292,39 @@ class SqlWithdrawalRepository(WithdrawalRepository):
     def __init__(self, session: Session) -> None:
         self._session = session
 
+    def get_by_id(self, withdrawal_id: int) -> Withdrawal | None:
+        row = self._session.get(WithdrawalModel, withdrawal_id)
+        return _withdrawal_to_domain(row) if row else None
+
     def list_by_client(self, client_id: int) -> list[Withdrawal]:
         rows = self._session.scalars(select(WithdrawalModel).where(WithdrawalModel.client_id == client_id)).all()
         return [_withdrawal_to_domain(row) for row in rows]
 
+    def list_by_client_ids(self, client_ids: list[int]) -> list[Withdrawal]:
+        if not client_ids:
+            return []
+        rows = self._session.scalars(
+            select(WithdrawalModel).where(WithdrawalModel.client_id.in_(client_ids))
+        ).all()
+        return [_withdrawal_to_domain(row) for row in rows]
+
     def save(self, withdrawal: Withdrawal) -> Withdrawal:
-        row = WithdrawalModel(
-            client_id=withdrawal.client_id,
-            amount_cents=withdrawal.amount.cents,
-            currency=withdrawal.amount.currency,
-            status=withdrawal.status.value,
-            decided_by=withdrawal.decided_by,
-        )
-        self._session.add(row)
+        if withdrawal.id is None:
+            row = WithdrawalModel(
+                client_id=withdrawal.client_id,
+                amount_cents=withdrawal.amount.cents,
+                currency=withdrawal.amount.currency,
+                status=withdrawal.status.value,
+                decided_by=withdrawal.decided_by,
+            )
+            self._session.add(row)
+        else:
+            row = self._session.get(WithdrawalModel, withdrawal.id)
+            row.amount_cents = withdrawal.amount.cents
+            row.currency = withdrawal.amount.currency
+            row.status = withdrawal.status.value
+            row.decided_at = withdrawal.decided_at
+            row.decided_by = withdrawal.decided_by
         self._session.flush()
         self._session.refresh(row)
         return _withdrawal_to_domain(row)

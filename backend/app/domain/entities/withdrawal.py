@@ -23,3 +23,13 @@ class Withdrawal:
     requested_at: datetime | None = None
     decided_at: datetime | None = None
     decided_by: int | None = None
+
+    def approve(self, decided_by: int, decided_at: datetime) -> None:
+        self.status = WithdrawalStatus.APPROVED
+        self.decided_by = decided_by
+        self.decided_at = decided_at
+
+    def reject(self, decided_by: int, decided_at: datetime) -> None:
+        self.status = WithdrawalStatus.REJECTED
+        self.decided_by = decided_by
+        self.decided_at = decided_at

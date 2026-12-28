@@ -99,13 +99,20 @@ class InMemoryWithdrawalRepository(WithdrawalRepository):
         self._rows: list[Withdrawal] = []
         self._next_id = 1
 
+    def get_by_id(self, withdrawal_id: int) -> Withdrawal | None:
+        return next((w for w in self._rows if w.id == withdrawal_id), None)
+
     def list_by_client(self, client_id: int) -> list[Withdrawal]:
         return [withdrawal for withdrawal in self._rows if withdrawal.client_id == client_id]
 
+    def list_by_client_ids(self, client_ids: list[int]) -> list[Withdrawal]:
+        return [withdrawal for withdrawal in self._rows if withdrawal.client_id in client_ids]
+
     def save(self, withdrawal: Withdrawal) -> Withdrawal:
-        withdrawal.id = self._next_id
-        self._next_id += 1
-        self._rows.append(withdrawal)
+        if withdrawal.id is None:
+            withdrawal.id = self._next_id
+            self._next_id += 1
+            self._rows.append(withdrawal)
         return withdrawal
 
 

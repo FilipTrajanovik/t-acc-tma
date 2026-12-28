@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from app.domain.value_objects.role import Role
 
@@ -41,3 +42,16 @@ class WithdrawalResult:
     reason: str | None
     message: str | None
     withdrawal_id: int | None = None
+
+
+@dataclass(frozen=True)
+class WithdrawalSummary:
+    id: int
+    client_id: int
+    client_display_name: str
+    amount_cents: int
+    currency: str
+    status: str
+    requested_at: datetime | None
+    decided_at: datetime | None
+    decided_by: int | None

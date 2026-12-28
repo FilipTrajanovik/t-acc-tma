@@ -10,9 +10,11 @@ from app.application.use_cases.claim_admin_invite import ClaimAdminInvite
 from app.application.use_cases.complete_onboarding import ClaimInvite, ConfirmPhoneAndActivateClient
 from app.application.use_cases.create_admin_invite import CreateAdminInvite
 from app.application.use_cases.create_invite import CreateInvite
+from app.application.use_cases.decide_withdrawal import DecideWithdrawal
 from app.application.use_cases.delete_user import DeleteUser
 from app.application.use_cases.list_clients import ListClients
 from app.application.use_cases.list_users import ListUsers
+from app.application.use_cases.list_withdrawals import ListWithdrawals
 from app.application.use_cases.manage_admin_defaults import ManageAdminDefaults
 from app.application.use_cases.manage_client_account import ManageClientAccount
 from app.application.use_cases.manage_deposit_addresses import ManageDepositAddresses
@@ -111,6 +113,12 @@ class Container:
 
     def request_withdrawal(self) -> RequestWithdrawal:
         return RequestWithdrawal(self.clients, self.withdrawals)
+
+    def decide_withdrawal(self) -> DecideWithdrawal:
+        return DecideWithdrawal(self.withdrawals, self.clients)
+
+    def list_withdrawals(self) -> ListWithdrawals:
+        return ListWithdrawals(self.withdrawals, self.clients, self.users)
 
     def manage_documents(self) -> ManageDocuments:
         return ManageDocuments(self.documents, self.storage)

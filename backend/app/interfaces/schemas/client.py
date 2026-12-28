@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -61,3 +63,15 @@ class WithdrawalResponse(BaseModel):
     reason: str | None
     message: str | None
     withdrawal_id: int | None
+
+
+class WithdrawalSummaryResponse(BaseModel):
+    id: int
+    client_id: int
+    client_display_name: str
+    amount_cents: int
+    currency: str
+    status: str
+    requested_at: datetime | None
+    decided_at: datetime | None
+    decided_by: int | None

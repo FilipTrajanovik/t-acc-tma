@@ -9,6 +9,7 @@ import {
   type CryptoCurrency,
   type DepositAddress,
   type UserSummary,
+  type WithdrawalSummary,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLiveQuery } from "@/lib/useLiveQuery";
@@ -39,6 +40,8 @@ export default function AdminClientsPage() {
   const [messageDrafts, setMessageDrafts] = useState<Record<number, string>>({});
   const [messageStatus, setMessageStatus] = useState<Record<number, string>>({});
   const [actionStatus, setActionStatus] = useState<Record<string, { text: string; error: boolean }>>({});
+  const [withdrawals, setWithdrawals] = useState<WithdrawalSummary[]>([]);
+  const [decidingWithdrawalId, setDecidingWithdrawalId] = useState<number | null>(null);
 
   function flashStatus(key: string, text: string, error = false) {
     setActionStatus((prev) => ({ ...prev, [key]: { text, error } }));
@@ -50,7 +53,28 @@ export default function AdminClientsPage() {
     api.listMyClients(session.token).then(setClients);
   }
 
+  function loadWithdrawals() {
+    if (!session) return;
+    api.listWithdrawals(session.token).then(setWithdrawals);
+  }
+
   useLiveQuery(loadClients, [session]);
+  useLiveQuery(loadWithdrawals, [session]);
+
+  async function decideWithdrawal(id: number, decision: "approve" | "reject") {
+    if (!session || decidingWithdrawalId !== null) return;
+    setDecidingWithdrawalId(id);
+    try {
+      await (decision === "approve" ? api.approveWithdrawal(session.token, id) : api.rejectWithdrawal(session.token, id));
+      flashStatus(`withdrawal:${id}`, decision === "approve" ? "Approved." : "Rejected.");
+      loadWithdrawals();
+      loadClients();
+    } catch (error) {
+      flashStatus(`withdrawal:${id}`, error instanceof Error ? error.message : "Action failed.", true);
+    } finally {
+      setDecidingWithdrawalId(null);
+    }
+  }
 
   useEffect(() => {
     if (!session || session.role !== "owner") return;
@@ -236,6 +260,48 @@ export default function AdminClientsPage() {
           </select>
         )}
       </div>
+
+      {withdrawals.filter((w) => w.status === "pending").length > 0 && (
+        <Card className="space-y-3">
+          <h2 className="font-medium text-navy-deep">Pending withdrawals</h2>
+          {withdrawals
+            .filter((w) => w.status === "pending")
+            .map((w) => (
+              <div
+                key={w.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-beige pb-2 last:border-b-0 last:pb-0"
+              >
+                <div>
+                  <p className="text-sm font-medium text-navy-deep">{w.client_display_name}</p>
+                  <p className="text-sm text-text-muted">{formatMoney(w.amount_cents, w.currency)}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    disabled={decidingWithdrawalId === w.id}
+                    onClick={() => decideWithdrawal(w.id, "approve")}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={decidingWithdrawalId === w.id}
+                    onClick={() => decideWithdrawal(w.id, "reject")}
+                  >
+                    Reject
+                  </Button>
+                  {actionStatus[`withdrawal:${w.id}`]?.text && (
+                    <span
+                      className={`text-xs ${actionStatus[`withdrawal:${w.id}`].error ? "text-red-600" : "text-positive"}`}
+                    >
+                      {actionStatus[`withdrawal:${w.id}`].text}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+        </Card>
+      )}
 
       {filteredClients.length === 0 && <p className="text-sm text-text-muted">No clients found.</p>}
 
