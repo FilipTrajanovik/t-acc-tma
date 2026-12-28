@@ -118,22 +118,32 @@ export default function AdminInvitePage() {
 
         <div>
           <label className="mb-1 block text-xs text-text-muted">Starting balance ({defaults.currency})</label>
-          <input
-            type="number"
-            value={defaultBalanceInput}
-            onChange={(e) => setDefaultBalanceInput(e.target.value)}
-            className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
-          />
+          <div className="relative">
+            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-text-muted">
+              $
+            </span>
+            <input
+              type="number"
+              value={defaultBalanceInput}
+              onChange={(e) => setDefaultBalanceInput(e.target.value)}
+              className="w-full rounded-control border border-beige py-1.5 pl-5 pr-2 text-sm"
+            />
+          </div>
         </div>
 
         <div>
           <label className="mb-1 block text-xs text-text-muted">Account fee ({defaults.currency})</label>
-          <input
-            type="number"
-            value={defaultFeeInput}
-            onChange={(e) => setDefaultFeeInput(e.target.value)}
-            className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
-          />
+          <div className="relative">
+            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-text-muted">
+              $
+            </span>
+            <input
+              type="number"
+              value={defaultFeeInput}
+              onChange={(e) => setDefaultFeeInput(e.target.value)}
+              className="w-full rounded-control border border-beige py-1.5 pl-5 pr-2 text-sm"
+            />
+          </div>
         </div>
 
         {(

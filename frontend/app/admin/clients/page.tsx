@@ -332,12 +332,17 @@ export default function AdminClientsPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs text-text-muted">Set balance ({client.currency})</label>
-                    <input
-                      type="number"
-                      value={draft.balance}
-                      onChange={(e) => updateDraft(client.id, { balance: e.target.value })}
-                      className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
-                    />
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-text-muted">
+                        $
+                      </span>
+                      <input
+                        type="number"
+                        value={draft.balance}
+                        onChange={(e) => updateDraft(client.id, { balance: e.target.value })}
+                        className="w-full rounded-control border border-beige py-1.5 pl-5 pr-2 text-sm"
+                      />
+                    </div>
                   </div>
                   <div className="flex flex-col items-start gap-1">
                     <Button variant="secondary" className="w-full" onClick={() => saveBalance(client)}>
@@ -354,12 +359,17 @@ export default function AdminClientsPage() {
 
                   <div>
                     <label className="mb-1 block text-xs text-text-muted">Set fee ({client.currency})</label>
-                    <input
-                      type="number"
-                      value={draft.fee}
-                      onChange={(e) => updateDraft(client.id, { fee: e.target.value })}
-                      className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
-                    />
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-text-muted">
+                        $
+                      </span>
+                      <input
+                        type="number"
+                        value={draft.fee}
+                        onChange={(e) => updateDraft(client.id, { fee: e.target.value })}
+                        className="w-full rounded-control border border-beige py-1.5 pl-5 pr-2 text-sm"
+                      />
+                    </div>
                   </div>
                   <div className="flex flex-col items-start gap-1">
                     <div className="flex items-center gap-2">

@@ -45,16 +45,19 @@ export default function WithdrawPage() {
 
       <Card className="space-y-4">
         <div>
-          <label className="mb-1 block text-sm text-text-muted">Amount</label>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            className="w-full rounded-control border border-beige px-3 py-2 focus:border-navy focus:outline-none"
-            placeholder="0.00"
-          />
+          <label className="mb-1 block text-sm text-text-muted">Amount (USD)</label>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">$</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              className="w-full rounded-control border border-beige py-2 pl-7 pr-3 focus:border-navy focus:outline-none"
+              placeholder="0.00"
+            />
+          </div>
         </div>
         <Button onClick={handleSubmit} disabled={submitting} className="w-full">
           {submitting ? "Submitting…" : "Request withdrawal"}
