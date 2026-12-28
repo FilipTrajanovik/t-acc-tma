@@ -103,6 +103,12 @@ export const api = {
   notifyInviteReopened: (token: string, inviteToken: string) =>
     request<{ status: string }>(`/invites/${inviteToken}/reopened`, { method: "POST" }, token),
 
+  createAdminInvite: (token: string) =>
+    request<{ token: string; deep_link: string }>("/owner/admin-invites", { method: "POST" }, token),
+
+  claimAdminInvite: (token: string, inviteToken: string) =>
+    request<{ role: string }>(`/invites/admin/${inviteToken}/claim`, { method: "POST" }, token),
+
   assignRole: (token: string, targetUserId: number, targetRole: string, reportsToUserId?: number) =>
     request<{ status: string }>(
       "/owner/roles",

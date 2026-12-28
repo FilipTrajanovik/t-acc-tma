@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.application.use_cases.assign_role import AssignRole
 from app.application.use_cases.authenticate_telegram_user import AuthenticateTelegramUser
+from app.application.use_cases.claim_admin_invite import ClaimAdminInvite
 from app.application.use_cases.complete_onboarding import ClaimInvite, ConfirmPhoneAndActivateClient
+from app.application.use_cases.create_admin_invite import CreateAdminInvite
 from app.application.use_cases.create_invite import CreateInvite
 from app.application.use_cases.delete_user import DeleteUser
 from app.application.use_cases.list_clients import ListClients
@@ -18,6 +20,7 @@ from app.application.use_cases.manage_documents import ManageDocuments
 from app.application.use_cases.request_withdrawal import RequestWithdrawal
 from app.application.use_cases.update_profile import UpdateProfile
 from app.infrastructure.db.repositories import (
+    SqlAdminInviteRepository,
     SqlClientRepository,
     SqlDepositAddressRepository,
     SqlDocumentRepository,
@@ -49,6 +52,10 @@ class Container:
     @property
     def invites(self) -> SqlInviteRepository:
         return SqlInviteRepository(self.session)
+
+    @property
+    def admin_invites(self) -> SqlAdminInviteRepository:
+        return SqlAdminInviteRepository(self.session)
 
     @property
     def withdrawals(self) -> SqlWithdrawalRepository:
@@ -86,6 +93,12 @@ class Container:
 
     def claim_invite(self) -> ClaimInvite:
         return ClaimInvite(self.invites)
+
+    def create_admin_invite(self) -> CreateAdminInvite:
+        return CreateAdminInvite(self.admin_invites)
+
+    def claim_admin_invite(self) -> ClaimAdminInvite:
+        return ClaimAdminInvite(self.admin_invites, self.users)
 
     def confirm_phone_and_activate_client(self) -> ConfirmPhoneAndActivateClient:
         return ConfirmPhoneAndActivateClient(self.invites, self.users, self.clients, self.deposit_addresses)

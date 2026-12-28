@@ -16,6 +16,7 @@ interface AuthContextValue {
   loading: boolean;
   error: string | null;
   updateDisplayName: (displayName: string) => void;
+  refreshSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -23,6 +24,7 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   error: null,
   updateDisplayName: () => {},
+  refreshSession: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -64,8 +66,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  async function refreshSession() {
+    const webApp = getTelegramWebApp();
+    if (!webApp?.initData) return;
+    const result = await api.authenticateWithTelegram(webApp.initData);
+    const next: Session = { token: result.token, role: result.role, displayName: result.display_name };
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(next));
+    setSession(next);
+  }
+
   return (
-    <AuthContext.Provider value={{ session, loading, error, updateDisplayName }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ session, loading, error, updateDisplayName, refreshSession }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 

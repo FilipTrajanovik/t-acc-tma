@@ -5,8 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { getTelegramWebApp } from "@/lib/telegram";
+import { ROLE_HOME } from "@/lib/roleHome";
 
 const INVITE_PREFIX = "invite_";
+const ADMIN_INVITE_PREFIX = "admin_";
 
 /**
  * Catches an invite's start_param no matter which page Telegram happens to
@@ -15,15 +17,31 @@ const INVITE_PREFIX = "invite_";
  * when it doesn't get a chance to.
  */
 export function InviteRouteGuard() {
-  const { session, loading } = useAuth();
+  const { session, loading, refreshSession } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const handled = useRef(false);
 
   useEffect(() => {
-    if (loading || !session || handled.current || pathname === "/") return;
+    if (loading || !session || handled.current) return;
 
     const startParam = getTelegramWebApp()?.initDataUnsafe.start_param;
+
+    const adminInviteToken = startParam?.startsWith(ADMIN_INVITE_PREFIX)
+      ? startParam.slice(ADMIN_INVITE_PREFIX.length)
+      : null;
+    if (adminInviteToken) {
+      handled.current = true;
+      api
+        .claimAdminInvite(session.token, adminInviteToken)
+        .then(() => refreshSession())
+        .then(() => router.replace(ROLE_HOME.admin))
+        .catch(() => {});
+      return;
+    }
+
+    if (pathname === "/") return;
+
     const inviteToken = startParam?.startsWith(INVITE_PREFIX) ? startParam.slice(INVITE_PREFIX.length) : null;
     if (!inviteToken || session.role !== "client") return;
 
@@ -36,7 +54,7 @@ export function InviteRouteGuard() {
       .catch(() => {
         router.replace(`/onboard/${inviteToken}`);
       });
-  }, [loading, session, pathname, router]);
+  }, [loading, session, pathname, router, refreshSession]);
 
   return null;
 }

@@ -24,3 +24,8 @@ class ClaimInviteRequest(BaseModel):
 
 class InviteStatusResponse(BaseModel):
     status: str
+
+
+class AdminInviteResponse(BaseModel):
+    token: str
+    deep_link: str

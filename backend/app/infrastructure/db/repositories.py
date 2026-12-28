@@ -3,6 +3,7 @@ from __future__ import annotations
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from app.domain.entities.admin_invite import AdminInvite, AdminInviteStatus
 from app.domain.entities.client import Client
 from app.domain.entities.deposit_address import DepositAddress
 from app.domain.entities.document import Document
@@ -10,6 +11,7 @@ from app.domain.entities.invite import Invite, InviteStatus
 from app.domain.entities.user import User
 from app.domain.entities.withdrawal import Withdrawal, WithdrawalStatus
 from app.domain.exceptions import ConflictError
+from app.domain.repositories.admin_invite_repository import AdminInviteRepository
 from app.domain.repositories.client_repository import ClientRepository
 from app.domain.repositories.deposit_address_repository import DepositAddressRepository
 from app.domain.repositories.document_repository import DocumentRepository
@@ -20,6 +22,7 @@ from app.domain.value_objects.crypto_currency import CryptoCurrency
 from app.domain.value_objects.money import Money
 from app.domain.value_objects.role import Role
 from app.infrastructure.db.models import (
+    AdminInviteModel,
     ClientModel,
     DepositAddressModel,
     DocumentModel,
@@ -228,6 +231,48 @@ class SqlInviteRepository(InviteRepository):
         self._session.flush()
         self._session.refresh(row)
         return _invite_to_domain(row)
+
+
+def _admin_invite_to_domain(row: AdminInviteModel) -> AdminInvite:
+    return AdminInvite(
+        id=row.id,
+        token=row.token,
+        owner_id=row.owner_id,
+        status=AdminInviteStatus(row.status),
+        used_by_user_id=row.used_by_user_id,
+        created_at=row.created_at,
+        used_at=row.used_at,
+    )
+
+
+class SqlAdminInviteRepository(AdminInviteRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_by_token(self, token: str) -> AdminInvite | None:
+        row = self._session.scalar(select(AdminInviteModel).where(AdminInviteModel.token == token))
+        return _admin_invite_to_domain(row) if row else None
+
+    def list_by_owner(self, owner_id: int) -> list[AdminInvite]:
+        rows = self._session.scalars(
+            select(AdminInviteModel)
+            .where(AdminInviteModel.owner_id == owner_id)
+            .order_by(AdminInviteModel.created_at.desc())
+        ).all()
+        return [_admin_invite_to_domain(row) for row in rows]
+
+    def save(self, invite: AdminInvite) -> AdminInvite:
+        if invite.id is None:
+            row = AdminInviteModel(token=invite.token, owner_id=invite.owner_id, status=invite.status.value)
+            self._session.add(row)
+        else:
+            row = self._session.get(AdminInviteModel, invite.id)
+            row.status = invite.status.value
+            row.used_by_user_id = invite.used_by_user_id
+            row.used_at = invite.used_at
+        self._session.flush()
+        self._session.refresh(row)
+        return _admin_invite_to_domain(row)
 
 
 def _withdrawal_to_domain(row: WithdrawalModel) -> Withdrawal:

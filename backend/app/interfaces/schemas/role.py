@@ -7,3 +7,7 @@ class AssignRoleRequest(BaseModel):
     target_user_id: int
     target_role: Role
     reports_to_user_id: int | None = None
+
+
+class ClaimAdminInviteResponse(BaseModel):
+    role: str

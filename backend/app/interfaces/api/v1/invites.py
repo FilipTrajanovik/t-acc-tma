@@ -6,8 +6,22 @@ from app.container import Container
 from app.domain.exceptions import InvalidInviteError
 from app.interfaces.api.deps import get_container, get_current_user
 from app.interfaces.schemas.invite import ClaimInviteRequest, InviteStatusResponse
+from app.interfaces.schemas.role import ClaimAdminInviteResponse
 
 router = APIRouter(prefix="/invites", tags=["invites"])
+
+
+@router.post("/admin/{token}/claim", response_model=ClaimAdminInviteResponse)
+def claim_admin_invite(
+    token: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> ClaimAdminInviteResponse:
+    try:
+        container.claim_admin_invite().execute(invite_token=token, user_id=user.id)
+    except InvalidInviteError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    return ClaimAdminInviteResponse(role="admin")
 
 
 @router.post("/{token}/claim", response_model=InviteStatusResponse)

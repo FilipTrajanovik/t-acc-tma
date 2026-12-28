@@ -6,10 +6,25 @@ from app.domain.exceptions import ConflictError, NotFoundError, PermissionDenied
 from app.domain.value_objects.role import Role
 from app.interfaces.api.deps import get_container, require_role
 from app.interfaces.schemas.client import ClientSummaryResponse, ReassignClientAdminRequest
+from app.interfaces.schemas.invite import AdminInviteResponse
 from app.interfaces.schemas.role import AssignRoleRequest
 from app.interfaces.schemas.user import UserSummaryResponse
+from app.settings import settings
 
 router = APIRouter(prefix="/owner", tags=["owner"])
+
+
+@router.post("/admin-invites", response_model=AdminInviteResponse)
+def create_admin_invite(
+    user: AuthenticatedUser = Depends(require_role(Role.OWNER)),
+    container: Container = Depends(get_container),
+) -> AdminInviteResponse:
+    invite = container.create_admin_invite().execute(owner_id=user.id)
+    bot_path = settings.telegram_bot_username
+    if settings.telegram_mini_app_short_name:
+        bot_path = f"{bot_path}/{settings.telegram_mini_app_short_name}"
+    deep_link = f"https://t.me/{bot_path}?startapp=admin_{invite.token}"
+    return AdminInviteResponse(token=invite.token, deep_link=deep_link)
 
 _requires_owner_or_superadmin = require_role(Role.OWNER, Role.SUPERADMIN)
 

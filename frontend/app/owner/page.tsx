@@ -19,6 +19,9 @@ export default function OwnerPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [adminInviteLink, setAdminInviteLink] = useState<string | null>(null);
+  const [creatingAdminInvite, setCreatingAdminInvite] = useState(false);
+  const [copiedAdminInvite, setCopiedAdminInvite] = useState(false);
 
   function loadUsers() {
     if (!session) return;
@@ -39,6 +42,25 @@ export default function OwnerPage() {
     } finally {
       setDeleting(false);
     }
+  }
+
+  async function handleCreateAdminInvite() {
+    if (!session) return;
+    setCreatingAdminInvite(true);
+    try {
+      const invite = await api.createAdminInvite(session.token);
+      setAdminInviteLink(invite.deep_link);
+      setCopiedAdminInvite(false);
+    } finally {
+      setCreatingAdminInvite(false);
+    }
+  }
+
+  async function handleCopyAdminInvite() {
+    if (!adminInviteLink) return;
+    await navigator.clipboard.writeText(adminInviteLink);
+    setCopiedAdminInvite(true);
+    setTimeout(() => setCopiedAdminInvite(false), 2000);
   }
 
   const filteredUsers = useMemo(() => {
@@ -80,6 +102,26 @@ export default function OwnerPage() {
           </Link>
         </div>
       </div>
+
+      <Card className="space-y-3">
+        <h2 className="font-medium text-navy-deep">Invite a new admin</h2>
+        <p className="text-xs text-text-muted">
+          Generate a one-time link. Whoever opens it in Telegram is promoted to admin automatically.
+        </p>
+        <Button onClick={handleCreateAdminInvite} disabled={creatingAdminInvite} className="w-full">
+          {creatingAdminInvite ? "Generating…" : "Generate admin invite link"}
+        </Button>
+        {adminInviteLink && (
+          <div className="space-y-2">
+            <div className="break-all rounded-control bg-surface-muted p-3 text-sm text-navy-deep">
+              {adminInviteLink}
+            </div>
+            <Button variant="secondary" onClick={handleCopyAdminInvite} className="w-full">
+              {copiedAdminInvite ? "Copied!" : "Copy link"}
+            </Button>
+          </div>
+        )}
+      </Card>
 
       <Card className="space-y-3">
         <h2 className="font-medium text-navy-deep">Assign a role</h2>
