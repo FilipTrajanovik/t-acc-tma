@@ -11,7 +11,7 @@ from app.interfaces.api.deps import get_container, require_role
 from app.interfaces.schemas.client import ClientSummaryResponse, SetBalanceRequest, SetFeeRequest
 from app.interfaces.schemas.deposit_address import DepositAddressResponse, SetDepositAddressRequest
 from app.interfaces.schemas.document import DocumentResponse
-from app.interfaces.schemas.invite import InviteResponse
+from app.interfaces.schemas.invite import InviteResponse, InviteSummaryResponse
 from app.settings import settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -37,6 +37,24 @@ def create_invite(
     invite = container.create_invite().execute(admin_id=user.id)
     deep_link = f"https://t.me/{settings.telegram_bot_username}?startapp=invite_{invite.token}"
     return InviteResponse(token=invite.token, deep_link=deep_link)
+
+
+@router.get("/invites", response_model=list[InviteSummaryResponse])
+def list_my_invites(
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> list[InviteSummaryResponse]:
+    invites = container.invites.list_by_admin(user.id)
+    return [
+        InviteSummaryResponse(
+            token=invite.token,
+            status=invite.status.value,
+            display_name=invite.display_name,
+            email=invite.email,
+            created_at=invite.created_at,
+        )
+        for invite in invites
+    ]
 
 
 @router.get("/clients", response_model=list[ClientSummaryResponse])

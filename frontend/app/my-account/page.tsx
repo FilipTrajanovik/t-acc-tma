@@ -8,6 +8,7 @@ import { Card } from "@/components/Card";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/Badge";
 import { NavBar } from "@/components/NavBar";
+import { Logo } from "@/components/Logo";
 
 export default function MyAccountPage() {
   const { session } = useAuth();
@@ -26,16 +27,23 @@ export default function MyAccountPage() {
 
   return (
     <main className="mx-auto max-w-md space-y-6 p-6 pb-24">
-      <header>
-        <h1 className="text-2xl font-semibold text-navy-deep">Welcome, {session.displayName}</h1>
-        <p className="text-sm text-text-muted">Your investment account overview</p>
+      <header className="flex items-center gap-3">
+        <Logo size={40} />
+        <div>
+          <h1 className="text-2xl font-semibold text-navy-deep">Welcome, {session.displayName}</h1>
+          <p className="text-sm text-text-muted">Your investment account overview</p>
+        </div>
       </header>
 
       {error && <Card className="border-red-200 bg-red-50 text-red-700">{error}</Card>}
 
       {account && (
         <>
-          <StatCard label="Account balance" value={formatMoney(account.balance_cents, account.currency)} />
+          <StatCard
+            label="Account balance"
+            value={formatMoney(account.balance_cents, account.currency)}
+            tone="gold"
+          />
           <Card className="flex items-center justify-between">
             <div>
               <p className="text-sm text-text-muted">Account fee</p>

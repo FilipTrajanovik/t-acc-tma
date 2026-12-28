@@ -51,6 +51,8 @@ export const api = {
   createInvite: (token: string) =>
     request<{ token: string; deep_link: string }>("/admin/invites", { method: "POST" }, token),
 
+  listMyInvites: (token: string) => request<InviteSummary[]>("/admin/invites", { method: "GET" }, token),
+
   listMyClients: (token: string) => request<ClientSummary[]>("/admin/clients", { method: "GET" }, token),
 
   setClientBalance: (token: string, clientId: number, balanceCents: number, currency = "EUR") =>
@@ -176,6 +178,14 @@ export interface DocumentSummary {
 
 export interface InviteStatus {
   status: "pending" | "claimed" | "used";
+}
+
+export interface InviteSummary {
+  token: string;
+  status: "pending" | "claimed" | "used";
+  display_name: string | null;
+  email: string | null;
+  created_at: string | null;
 }
 
 export interface UserSummary {

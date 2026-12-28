@@ -8,6 +8,8 @@ import { formatMoney } from "@/lib/money";
 import { Card } from "@/components/Card";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
+import { NotificationBell } from "@/components/NotificationBell";
+import { Logo } from "@/components/Logo";
 
 const TITLE_BY_ROLE: Record<string, string> = {
   admin: "My Clients",
@@ -112,10 +114,14 @@ export default function AdminClientsPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-navy-deep sm:text-2xl">
-          {TITLE_BY_ROLE[session.role] ?? "Clients"}
-        </h1>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex items-center gap-3">
+          <Logo size={36} />
+          <h1 className="text-xl font-semibold text-navy-deep sm:text-2xl">
+            {TITLE_BY_ROLE[session.role] ?? "Clients"}
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {session.role === "admin" && <NotificationBell token={session.token} />}
           <Link href="/profile" className="self-center text-sm font-medium text-navy">
             Edit Profile
           </Link>

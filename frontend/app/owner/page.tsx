@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Card } from "@/components/Card";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
+import { Logo } from "@/components/Logo";
 
 export default function OwnerPage() {
   const { session } = useAuth();
@@ -48,7 +49,10 @@ export default function OwnerPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-navy-deep sm:text-2xl">Owner Dashboard</h1>
+        <div className="flex items-center gap-3">
+          <Logo size={36} />
+          <h1 className="text-xl font-semibold text-navy-deep sm:text-2xl">Owner Dashboard</h1>
+        </div>
         <div className="flex flex-wrap gap-3">
           <Link href="/profile" className="self-center text-sm font-medium text-navy">
             Edit Profile

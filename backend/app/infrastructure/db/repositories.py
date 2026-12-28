@@ -165,6 +165,12 @@ class SqlInviteRepository(InviteRepository):
         )
         return _invite_to_domain(row) if row else None
 
+    def list_by_admin(self, admin_id: int) -> list[Invite]:
+        rows = self._session.scalars(
+            select(InviteModel).where(InviteModel.admin_id == admin_id).order_by(InviteModel.created_at.desc())
+        ).all()
+        return [_invite_to_domain(row) for row in rows]
+
     def save(self, invite: Invite) -> Invite:
         if invite.id is None:
             row = InviteModel(token=invite.token, admin_id=invite.admin_id, status=invite.status.value)

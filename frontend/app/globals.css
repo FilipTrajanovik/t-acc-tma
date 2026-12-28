@@ -6,3 +6,10 @@ body {
   background-color: #f8f6f0;
   color: #1b365d;
 }
+
+.text-gold-gradient {
+  background-image: linear-gradient(135deg, #f7e7c4 0%, #d4af5a 30%, #c5a15a 55%, #9c7a30 80%, #e9d19a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

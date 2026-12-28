@@ -80,6 +80,9 @@ class InMemoryInviteRepository(InviteRepository):
             None,
         )
 
+    def list_by_admin(self, admin_id: int) -> list[Invite]:
+        return [invite for invite in self._rows.values() if invite.admin_id == admin_id]
+
     def save(self, invite: Invite) -> Invite:
         if invite.id is None:
             invite.id = self._next_id

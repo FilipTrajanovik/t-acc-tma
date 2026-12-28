@@ -1,6 +1,6 @@
 export interface TelegramWebApp {
   initData: string;
-  initDataUnsafe: { user?: { id: number; first_name: string; last_name?: string } };
+  initDataUnsafe: { user?: { id: number; first_name: string; last_name?: string }; start_param?: string };
   ready: () => void;
   expand: () => void;
   requestContact: (callback: (shared: boolean) => void) => void;

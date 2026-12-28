@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { Logo } from "@/components/Logo";
 import { botDeepLink, getTelegramWebApp, isRunningInsideTelegram } from "@/lib/telegram";
 
 const BOT_USERNAME = process.env.NEXT_PUBLIC_BOT_USERNAME ?? "";
@@ -21,8 +22,9 @@ export function TelegramGuard({ children }: { children: ReactNode }) {
 
   if (!checked) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-text-muted">
-        Opening in Telegram&hellip;
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 text-text-muted">
+        <Logo size={72} />
+        <p>Opening in Telegram&hellip;</p>
       </div>
     );
   }
