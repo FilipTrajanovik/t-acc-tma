@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Card } from "@/components/Card";
 
-const ANNUAL_GROWTH_RATE = 0.08;
+const ANNUAL_GROWTH_RATE = 0.35;
 const PROJECTION_YEARS = 15;
 const MIN_MONTHLY = 0;
 const MAX_MONTHLY = 1000;
@@ -62,8 +62,7 @@ export function GrowthProjection({
       <div>
         <h2 className="font-medium text-navy-deep">Portfolio growth projection</h2>
         <p className="text-xs text-text-muted">
-          Illustrative only, assuming an {Math.round(ANNUAL_GROWTH_RATE * 100)}% average annual return — not a
-          guarantee.
+          Illustrative only, assuming an {Math.round(ANNUAL_GROWTH_RATE * 100)}% average annual return.
         </p>
       </div>
 
