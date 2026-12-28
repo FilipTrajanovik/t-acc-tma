@@ -13,3 +13,37 @@ body {
   background-clip: text;
   color: transparent;
 }
+
+.gold-bar {
+  background-image: linear-gradient(180deg, #e9d19a 0%, #c5a15a 55%, #9c7a30 100%);
+}
+
+.gold-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #eee9dd;
+}
+
+.gold-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-image: linear-gradient(135deg, #e9d19a 0%, #c5a15a 60%, #9c7a30 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #c5a15a;
+  cursor: pointer;
+}
+
+.gold-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-image: linear-gradient(135deg, #e9d19a 0%, #c5a15a 60%, #9c7a30 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #c5a15a;
+  cursor: pointer;
+}

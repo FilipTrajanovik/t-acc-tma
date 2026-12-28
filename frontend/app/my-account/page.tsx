@@ -9,6 +9,7 @@ import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/Badge";
 import { NavBar } from "@/components/NavBar";
 import { Logo } from "@/components/Logo";
+import { GrowthProjection } from "@/components/GrowthProjection";
 
 export default function MyAccountPage() {
   const { session } = useAuth();
@@ -27,12 +28,12 @@ export default function MyAccountPage() {
 
   return (
     <main className="mx-auto max-w-md space-y-6 p-6 pb-24">
-      <header className="flex items-center gap-3">
+      <header className="flex flex-col items-center gap-3 text-center">
         <Logo size={40} />
-        <div>
-          <h1 className="text-2xl font-semibold text-navy-deep">Welcome, {session.displayName}</h1>
-          <p className="text-sm text-text-muted">Your investment account overview</p>
-        </div>
+        <span className="inline-block rounded-full bg-gray-200 px-4 py-1.5 text-sm font-medium text-black">
+          {session.displayName}
+        </span>
+        <p className="text-sm text-text-muted">Your investment account overview</p>
       </header>
 
       {error && <Card className="border-red-200 bg-red-50 text-red-700">{error}</Card>}
@@ -53,6 +54,8 @@ export default function MyAccountPage() {
               {account.fee_paid ? "Fee settled" : "Fee unpaid"}
             </Badge>
           </Card>
+
+          <GrowthProjection startBalanceCents={account.balance_cents} currency={account.currency} />
         </>
       )}
 
