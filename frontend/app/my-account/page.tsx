@@ -36,7 +36,11 @@ export default function MyAccountPage() {
         <p className="text-sm text-text-muted">Your investment account overview</p>
       </header>
 
-      {error && <Card className="border-red-200 bg-red-50 text-red-700">{error}</Card>}
+      {error && (
+        <Card className="border-red-200 bg-red-50 text-red-700">
+          Your account isn&apos;t set up yet. Ask your admin to resend your invite link.
+        </Card>
+      )}
 
       {account && (
         <>

@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { TelegramGuard } from "@/components/TelegramGuard";
 import { TelegramBackButton } from "@/components/TelegramBackButton";
+import { InviteRouteGuard } from "@/components/InviteRouteGuard";
 import { AuthProvider } from "@/lib/auth-context";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TelegramGuard>
           <AuthProvider>
             <TelegramBackButton />
+            <InviteRouteGuard />
             {children}
           </AuthProvider>
         </TelegramGuard>
