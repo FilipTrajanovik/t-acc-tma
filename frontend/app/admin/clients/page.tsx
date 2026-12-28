@@ -29,6 +29,7 @@ export default function AdminClientsPage() {
   const { session } = useAuth();
   const [clients, setClients] = useState<ClientSummary[]>([]);
   const [search, setSearch] = useState("");
+  const [filterAdminId, setFilterAdminId] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<Record<number, { balance: string; fee: string; paid: boolean }>>({});
   const [depositAddresses, setDepositAddresses] = useState<Record<number, DepositAddress[]>>({});
@@ -95,9 +96,12 @@ export default function AdminClientsPage() {
 
   const filteredClients = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return clients;
-    return clients.filter((client) => client.display_name.toLowerCase().includes(query));
-  }, [clients, search]);
+    return clients.filter((client) => {
+      const matchesSearch = !query || client.display_name.toLowerCase().includes(query);
+      const matchesAdmin = !filterAdminId || String(client.admin_id ?? "") === filterAdminId;
+      return matchesSearch && matchesAdmin;
+    });
+  }, [clients, search, filterAdminId]);
 
   function draftFor(client: ClientSummary) {
     return (
@@ -209,13 +213,29 @@ export default function AdminClientsPage() {
         </div>
       </div>
 
-      <input
-        type="search"
-        placeholder="Search by name…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full rounded-control border border-beige px-3 py-2 text-sm"
-      />
+      <div className="flex flex-wrap gap-2">
+        <input
+          type="search"
+          placeholder="Search by name…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="min-w-0 flex-1 rounded-control border border-beige px-3 py-2 text-sm"
+        />
+        {session.role === "owner" && (
+          <select
+            value={filterAdminId}
+            onChange={(e) => setFilterAdminId(e.target.value)}
+            className="rounded-control border border-beige px-3 py-2 text-sm"
+          >
+            <option value="">All admins</option>
+            {admins.map((admin) => (
+              <option key={admin.id} value={admin.id}>
+                {admin.display_name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
 
       {filteredClients.length === 0 && <p className="text-sm text-text-muted">No clients found.</p>}
 
