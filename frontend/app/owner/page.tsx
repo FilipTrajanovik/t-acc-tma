@@ -14,14 +14,32 @@ export default function OwnerPage() {
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [search, setSearch] = useState("");
   const [targetUserId, setTargetUserId] = useState("");
-  const [targetRole, setTargetRole] = useState<"superadmin" | "admin">("admin");
+  const [targetRole, setTargetRole] = useState<"superadmin" | "admin" | "client">("admin");
   const [reportsToUserId, setReportsToUserId] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
+  function loadUsers() {
     if (!session) return;
     api.listAllUsers(session.token).then(setUsers);
-  }, [session]);
+  }
+
+  useEffect(loadUsers, [session]);
+
+  async function handleDelete(userId: number) {
+    if (!session) return;
+    setDeleting(true);
+    try {
+      await api.deleteUser(session.token, userId);
+      setPendingDeleteId(null);
+      loadUsers();
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Could not delete user.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -75,11 +93,12 @@ export default function OwnerPage() {
           />
           <select
             value={targetRole}
-            onChange={(e) => setTargetRole(e.target.value as "superadmin" | "admin")}
+            onChange={(e) => setTargetRole(e.target.value as "superadmin" | "admin" | "client")}
             className="rounded-control border border-beige px-3 py-2 text-sm"
           >
             <option value="admin">Admin</option>
             <option value="superadmin">Superadmin</option>
+            <option value="client">Client</option>
           </select>
           {targetRole === "admin" && (
             <input
@@ -109,17 +128,51 @@ export default function OwnerPage() {
         {filteredUsers.length === 0 && <p className="text-sm text-text-muted">No users found.</p>}
         <div className="space-y-2">
           {filteredUsers.map((user) => (
-            <button
+            <div
               key={user.id}
-              type="button"
-              onClick={() => setTargetUserId(String(user.id))}
-              className="flex w-full flex-wrap items-center justify-between gap-2 rounded-control border border-beige px-3 py-2 text-left text-sm hover:bg-surface-muted"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-beige px-3 py-2 text-sm"
             >
-              <span className="min-w-0 truncate">
+              <button
+                type="button"
+                onClick={() => setTargetUserId(String(user.id))}
+                className="min-w-0 flex-1 truncate text-left hover:text-navy"
+              >
                 #{user.id} {user.display_name}
-              </span>
+              </button>
               <Badge tone={user.role === "owner" ? "positive" : "neutral"}>{user.role}</Badge>
-            </button>
+              {user.role !== "owner" && (
+                <>
+                  {pendingDeleteId === user.id ? (
+                    <div className="flex items-center gap-1">
+                      <span className="text-xs text-red-600">Delete permanently?</span>
+                      <Button
+                        variant="secondary"
+                        className="!px-2 !py-1 text-xs"
+                        disabled={deleting}
+                        onClick={() => handleDelete(user.id)}
+                      >
+                        Yes
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="!px-2 !py-1 text-xs"
+                        onClick={() => setPendingDeleteId(null)}
+                      >
+                        No
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      className="!px-2 !py-1 text-xs text-red-600"
+                      onClick={() => setPendingDeleteId(user.id)}
+                    >
+                      Delete
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
           ))}
         </div>
       </Card>

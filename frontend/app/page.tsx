@@ -27,7 +27,10 @@ export default function HomePage() {
     if (inviteToken && session.role === "client") {
       api
         .getMyAccount(session.token)
-        .then(() => router.replace(homeRoute))
+        .then(() => {
+          api.notifyInviteReopened(session.token, inviteToken).catch(() => {});
+          router.replace(homeRoute);
+        })
         .catch(() => router.replace(`/onboard/${inviteToken}`));
       return;
     }

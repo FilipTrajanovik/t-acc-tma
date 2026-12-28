@@ -27,7 +27,7 @@ export default function MyAccountPage() {
   if (!session) return null;
 
   return (
-    <main className="mx-auto max-w-md space-y-6 p-6 pb-24">
+    <main className="mx-auto max-w-md space-y-6 p-6 pt-20">
       <header className="flex flex-col items-center gap-3 text-center">
         <Logo size={40} />
         <span className="inline-block rounded-full bg-gray-200 px-4 py-1.5 text-sm font-medium text-black">

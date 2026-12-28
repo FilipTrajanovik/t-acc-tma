@@ -18,7 +18,7 @@ export default function DocumentsPage() {
   if (!session) return null;
 
   return (
-    <main className="mx-auto max-w-md space-y-4 p-6 pb-24">
+    <main className="mx-auto max-w-md space-y-4 p-6 pt-20">
       <h1 className="text-2xl font-semibold text-navy-deep">Documents</h1>
 
       {documents.length === 0 && <p className="text-sm text-text-muted">No documents uploaded yet.</p>}

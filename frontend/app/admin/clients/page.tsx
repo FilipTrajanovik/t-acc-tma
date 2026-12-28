@@ -2,7 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { api, CRYPTO_CURRENCIES, type ClientSummary, type CryptoCurrency, type DepositAddress } from "@/lib/api";
+import {
+  api,
+  CRYPTO_CURRENCIES,
+  type ClientSummary,
+  type CryptoCurrency,
+  type DepositAddress,
+  type UserSummary,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatMoney } from "@/lib/money";
 import { Card } from "@/components/Card";
@@ -25,6 +32,10 @@ export default function AdminClientsPage() {
   const [editing, setEditing] = useState<Record<number, { balance: string; fee: string; paid: boolean }>>({});
   const [depositAddresses, setDepositAddresses] = useState<Record<number, DepositAddress[]>>({});
   const [depositDrafts, setDepositDrafts] = useState<Record<string, string>>({});
+  const [admins, setAdmins] = useState<UserSummary[]>([]);
+  const [reassignDrafts, setReassignDrafts] = useState<Record<number, string>>({});
+  const [messageDrafts, setMessageDrafts] = useState<Record<number, string>>({});
+  const [messageStatus, setMessageStatus] = useState<Record<number, string>>({});
 
   function loadClients() {
     if (!session) return;
@@ -32,6 +43,11 @@ export default function AdminClientsPage() {
   }
 
   useEffect(loadClients, [session]);
+
+  useEffect(() => {
+    if (!session || session.role !== "owner") return;
+    api.listAllUsers(session.token).then((users) => setAdmins(users.filter((u) => u.role === "admin")));
+  }, [session]);
 
   function toggleExpanded(clientId: number) {
     const next = expandedId === clientId ? null : clientId;
@@ -109,6 +125,24 @@ export default function AdminClientsPage() {
     loadClients();
   }
 
+  async function reassignAdmin(client: ClientSummary) {
+    if (!session) return;
+    const adminUserId = reassignDrafts[client.id];
+    if (!adminUserId) return;
+    await api.reassignClientAdmin(session.token, client.id, Number(adminUserId));
+    loadClients();
+  }
+
+  async function sendMessage(client: ClientSummary) {
+    if (!session) return;
+    const text = (messageDrafts[client.id] ?? "").trim();
+    if (!text) return;
+    await api.sendClientMessage(session.token, client.id, text);
+    setMessageDrafts((prev) => ({ ...prev, [client.id]: "" }));
+    setMessageStatus((prev) => ({ ...prev, [client.id]: "Sent!" }));
+    setTimeout(() => setMessageStatus((prev) => ({ ...prev, [client.id]: "" })), 2000);
+  }
+
   if (!session) return null;
 
   return (
@@ -156,6 +190,9 @@ export default function AdminClientsPage() {
               <div>
                 <h2 className="font-medium text-navy-deep">{client.display_name}</h2>
                 <p className="text-sm text-text-muted">{formatMoney(client.balance_cents, client.currency)}</p>
+                {session.role === "owner" && client.admin_display_name && (
+                  <p className="text-xs text-text-muted">Managed by {client.admin_display_name}</p>
+                )}
               </div>
               <Badge tone={client.fee_paid ? "positive" : "warning"}>
                 {client.fee_paid ? "Fee settled" : "Fee unpaid"}
@@ -164,6 +201,50 @@ export default function AdminClientsPage() {
 
             {expanded && (
               <>
+                {session.role === "owner" && (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-0 flex-1">
+                      <label className="mb-1 block text-xs text-text-muted">Reassign to admin</label>
+                      <select
+                        value={reassignDrafts[client.id] ?? ""}
+                        onChange={(e) =>
+                          setReassignDrafts((prev) => ({ ...prev, [client.id]: e.target.value }))
+                        }
+                        className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
+                      >
+                        <option value="">Select an admin…</option>
+                        {admins.map((admin) => (
+                          <option key={admin.id} value={admin.id}>
+                            {admin.display_name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <Button variant="secondary" onClick={() => reassignAdmin(client)}>
+                      Reassign
+                    </Button>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <label className="mb-1 block text-xs text-text-muted">Send a message via the bot</label>
+                  <textarea
+                    value={messageDrafts[client.id] ?? ""}
+                    onChange={(e) => setMessageDrafts((prev) => ({ ...prev, [client.id]: e.target.value }))}
+                    rows={2}
+                    placeholder="Write a message for this client…"
+                    className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button variant="secondary" onClick={() => sendMessage(client)}>
+                      Send message
+                    </Button>
+                    {messageStatus[client.id] && (
+                      <span className="text-xs text-positive">{messageStatus[client.id]}</span>
+                    )}
+                  </div>
+                </div>
+
                 <div>
                   <label className="mb-1 block text-xs text-text-muted">Upload document (PDF)</label>
                   <input

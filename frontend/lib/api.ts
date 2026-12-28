@@ -1,3 +1,5 @@
+import { SESSION_STORAGE_KEY } from "./session";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
 export class ApiError extends Error {
@@ -21,6 +23,12 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   const response = await fetch(`${API_URL}${path}`, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ detail: response.statusText }));
+    if (response.status === 401 && token && typeof window !== "undefined") {
+      // The account behind this session no longer exists (e.g. an owner
+      // deleted it) — drop the stale session and start sign-in from scratch.
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.href = "/";
+    }
     throw new ApiError(response.status, body.detail ?? "Request failed");
   }
   if (response.status === 204) return undefined as T;
@@ -88,6 +96,9 @@ export const api = {
   getInviteStatus: (inviteToken: string) =>
     request<InviteStatus>(`/invites/${inviteToken}/status`, { method: "GET" }),
 
+  notifyInviteReopened: (token: string, inviteToken: string) =>
+    request<{ status: string }>(`/invites/${inviteToken}/reopened`, { method: "POST" }, token),
+
   assignRole: (token: string, targetUserId: number, targetRole: string, reportsToUserId?: number) =>
     request<{ status: string }>(
       "/owner/roles",
@@ -104,7 +115,17 @@ export const api = {
 
   listAllClients: (token: string) => request<ClientSummary[]>("/owner/clients", { method: "GET" }, token),
 
+  reassignClientAdmin: (token: string, clientId: number, adminUserId: number) =>
+    request<ClientSummary>(
+      `/owner/clients/${clientId}/admin`,
+      { method: "PUT", body: JSON.stringify({ admin_user_id: adminUserId }) },
+      token,
+    ),
+
   listAllUsers: (token: string) => request<UserSummary[]>("/owner/users", { method: "GET" }, token),
+
+  deleteUser: (token: string, userId: number) =>
+    request<void>(`/owner/users/${userId}`, { method: "DELETE" }, token),
 
   getMyProfile: (token: string) => request<Profile>("/me/profile", { method: "GET" }, token),
 
@@ -134,6 +155,23 @@ export const api = {
       { method: "DELETE" },
       token,
     ),
+
+  sendClientMessage: (token: string, clientId: number, text: string) =>
+    request<{ status: string }>(
+      `/admin/clients/${clientId}/message`,
+      { method: "POST", body: JSON.stringify({ text }) },
+      token,
+    ),
+
+  getDefaultClientSettings: (token: string) =>
+    request<DefaultClientSettings>("/admin/settings/defaults", { method: "GET" }, token),
+
+  setDefaultClientSettings: (token: string, settings: DefaultClientSettings) =>
+    request<DefaultClientSettings>(
+      "/admin/settings/defaults",
+      { method: "PUT", body: JSON.stringify(settings) },
+      token,
+    ),
 };
 
 export const CRYPTO_CURRENCIES = ["BTC", "ETH", "XRP", "USDT"] as const;
@@ -160,6 +198,17 @@ export interface ClientSummary {
   currency: string;
   fee_cents: number;
   fee_paid: boolean;
+  admin_id?: number | null;
+  admin_display_name?: string | null;
+}
+
+export interface DefaultClientSettings {
+  default_balance_cents: number;
+  currency: string;
+  default_btc_address: string | null;
+  default_eth_address: string | null;
+  default_xrp_address: string | null;
+  default_usdt_address: string | null;
 }
 
 export interface WithdrawalResponse {

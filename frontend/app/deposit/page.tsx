@@ -26,7 +26,7 @@ export default function DepositPage() {
   if (!session) return null;
 
   return (
-    <main className="mx-auto max-w-md space-y-6 p-6 pb-24">
+    <main className="mx-auto max-w-md space-y-6 p-6 pt-20">
       <header>
         <h1 className="text-2xl font-semibold text-navy-deep">Deposit</h1>
         <p className="text-sm text-text-muted">

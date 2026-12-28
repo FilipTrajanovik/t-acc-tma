@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "./api";
 import { getTelegramWebApp } from "./telegram";
+import { SESSION_STORAGE_KEY } from "./session";
 
 interface Session {
   token: string;
@@ -23,8 +24,6 @@ const AuthContext = createContext<AuthContextValue>({
   error: null,
   updateDisplayName: () => {},
 });
-
-const SESSION_STORAGE_KEY = "myaccount.session";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);

@@ -19,7 +19,7 @@ export default function ContactPage() {
   if (!session) return null;
 
   return (
-    <main className="mx-auto max-w-md space-y-4 p-6 pb-24">
+    <main className="mx-auto max-w-md space-y-4 p-6 pt-20">
       <h1 className="text-2xl font-semibold text-navy-deep">Contact your admin</h1>
       <Card>
         <p className="mb-4 text-sm text-text-muted">

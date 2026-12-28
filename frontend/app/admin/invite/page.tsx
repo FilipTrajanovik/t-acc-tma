@@ -1,16 +1,37 @@
 "use client";
 
-import { useState } from "react";
-import { api } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { api, type DefaultClientSettings } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+
+const EMPTY_DEFAULTS: DefaultClientSettings = {
+  default_balance_cents: 0,
+  currency: "EUR",
+  default_btc_address: "",
+  default_eth_address: "",
+  default_xrp_address: "",
+  default_usdt_address: "",
+};
 
 export default function AdminInvitePage() {
   const { session } = useAuth();
   const [deepLink, setDeepLink] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [defaults, setDefaults] = useState<DefaultClientSettings>(EMPTY_DEFAULTS);
+  const [defaultBalanceInput, setDefaultBalanceInput] = useState("0");
+  const [savingDefaults, setSavingDefaults] = useState(false);
+  const [defaultsSaved, setDefaultsSaved] = useState(false);
+
+  useEffect(() => {
+    if (!session) return;
+    api.getDefaultClientSettings(session.token).then((result) => {
+      setDefaults(result);
+      setDefaultBalanceInput((result.default_balance_cents / 100).toString());
+    });
+  }, [session]);
 
   async function handleCreate() {
     if (!session) return;
@@ -29,6 +50,22 @@ export default function AdminInvitePage() {
     await navigator.clipboard.writeText(deepLink);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function handleSaveDefaults() {
+    if (!session) return;
+    setSavingDefaults(true);
+    try {
+      const saved = await api.setDefaultClientSettings(session.token, {
+        ...defaults,
+        default_balance_cents: Math.round(parseFloat(defaultBalanceInput || "0") * 100),
+      });
+      setDefaults(saved);
+      setDefaultsSaved(true);
+      setTimeout(() => setDefaultsSaved(false), 2000);
+    } finally {
+      setSavingDefaults(false);
+    }
   }
 
   if (!session) return null;
@@ -52,6 +89,49 @@ export default function AdminInvitePage() {
             </Button>
           </div>
         )}
+      </Card>
+
+      <Card className="space-y-4">
+        <div>
+          <h2 className="font-medium text-navy-deep">Defaults for new clients</h2>
+          <p className="text-xs text-text-muted">
+            Applied automatically once a client you invite confirms their phone number.
+          </p>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs text-text-muted">Starting balance ({defaults.currency})</label>
+          <input
+            type="number"
+            value={defaultBalanceInput}
+            onChange={(e) => setDefaultBalanceInput(e.target.value)}
+            className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
+          />
+        </div>
+
+        {(
+          [
+            ["default_btc_address", "BTC"],
+            ["default_eth_address", "ETH"],
+            ["default_xrp_address", "XRP"],
+            ["default_usdt_address", "USDT"],
+          ] as const
+        ).map(([key, label]) => (
+          <div key={key}>
+            <label className="mb-1 block text-xs text-text-muted">Default {label} address</label>
+            <input
+              type="text"
+              value={defaults[key] ?? ""}
+              onChange={(e) => setDefaults((prev) => ({ ...prev, [key]: e.target.value }))}
+              placeholder={`${label} address (optional)`}
+              className="w-full rounded-control border border-beige px-2 py-1.5 font-mono text-xs"
+            />
+          </div>
+        ))}
+
+        <Button variant="secondary" className="w-full" onClick={handleSaveDefaults} disabled={savingDefaults}>
+          {defaultsSaved ? "Saved!" : savingDefaults ? "Saving…" : "Save defaults"}
+        </Button>
       </Card>
     </main>
   );

@@ -40,7 +40,7 @@ export default function WithdrawPage() {
   if (!session) return null;
 
   return (
-    <main className="mx-auto max-w-md space-y-6 p-6 pb-24">
+    <main className="mx-auto max-w-md space-y-6 p-6 pt-20">
       <h1 className="text-2xl font-semibold text-navy-deep">Request a withdrawal</h1>
 
       <Card className="space-y-4">
