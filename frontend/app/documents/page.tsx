@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type DocumentSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLiveQuery } from "@/lib/useLiveQuery";
 import { Card } from "@/components/Card";
 import { NavBar } from "@/components/NavBar";
 
@@ -10,7 +11,7 @@ export default function DocumentsPage() {
   const { session } = useAuth();
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
 
-  useEffect(() => {
+  useLiveQuery(() => {
     if (!session) return;
     api.listMyDocuments(session.token).then(setDocuments).catch(() => setDocuments([]));
   }, [session]);

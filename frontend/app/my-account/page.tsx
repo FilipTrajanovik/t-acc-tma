@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type ClientSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLiveQuery } from "@/lib/useLiveQuery";
 import { formatMoney } from "@/lib/money";
 import { Card } from "@/components/Card";
 import { StatCard } from "@/components/StatCard";
@@ -16,7 +17,7 @@ export default function MyAccountPage() {
   const [account, setAccount] = useState<ClientSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLiveQuery(() => {
     if (!session) return;
     api
       .getMyAccount(session.token)

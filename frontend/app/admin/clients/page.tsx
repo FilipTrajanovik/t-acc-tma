@@ -11,6 +11,7 @@ import {
   type UserSummary,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLiveQuery } from "@/lib/useLiveQuery";
 import { formatMoney } from "@/lib/money";
 import { Card } from "@/components/Card";
 import { Badge } from "@/components/Badge";
@@ -48,7 +49,7 @@ export default function AdminClientsPage() {
     api.listMyClients(session.token).then(setClients);
   }
 
-  useEffect(loadClients, [session]);
+  useLiveQuery(loadClients, [session]);
 
   useEffect(() => {
     if (!session || session.role !== "owner") return;

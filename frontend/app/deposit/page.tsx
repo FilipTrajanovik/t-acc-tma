@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type DepositAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLiveQuery } from "@/lib/useLiveQuery";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { NavBar } from "@/components/NavBar";
@@ -12,7 +13,7 @@ export default function DepositPage() {
   const [addresses, setAddresses] = useState<DepositAddress[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLiveQuery(() => {
     if (!session) return;
     api.listMyDepositAddresses(session.token).then(setAddresses);
   }, [session]);
