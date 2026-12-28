@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLiveQuery } from "@/lib/useLiveQuery";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { NavBar } from "@/components/NavBar";
@@ -12,6 +13,12 @@ export default function WithdrawPage() {
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [feePaid, setFeePaid] = useState(true);
+
+  useLiveQuery(() => {
+    if (!session) return;
+    api.getMyAccount(session.token).then((account) => setFeePaid(account.fee_paid));
+  }, [session]);
 
   async function handleSubmit() {
     if (!session) return;
@@ -43,6 +50,12 @@ export default function WithdrawPage() {
     <main className="mx-auto max-w-md space-y-6 p-6 pt-20">
       <h1 className="text-2xl font-semibold text-navy-deep">Request a withdrawal</h1>
 
+      {!feePaid && (
+        <p className="rounded-control bg-red-50 p-3 text-sm text-red-600">
+          Withdrawal cannot happen until your account fee is settled. Please contact your admin.
+        </p>
+      )}
+
       <Card className="space-y-4">
         <div>
           <label className="mb-1 block text-sm text-text-muted">Amount (USD)</label>
@@ -59,7 +72,7 @@ export default function WithdrawPage() {
             />
           </div>
         </div>
-        <Button onClick={handleSubmit} disabled={submitting} className="w-full">
+        <Button onClick={handleSubmit} disabled={submitting || !feePaid} className="w-full">
           {submitting ? "Submitting…" : "Request withdrawal"}
         </Button>
         {message && (
