@@ -88,6 +88,7 @@ class ConfirmPhoneAndActivateClient:
         opening_balance = (
             Money(admin.default_balance_cents, admin.default_currency) if admin is not None else Money.zero()
         )
+        opening_fee = Money(admin.default_fee_cents, admin.default_currency) if admin is not None else Money.zero()
 
         client = self._clients.save(
             Client(
@@ -95,7 +96,7 @@ class ConfirmPhoneAndActivateClient:
                 user_id=user.id,
                 admin_id=invite.admin_id,
                 balance=opening_balance,
-                fee=Money.zero(),
+                fee=opening_fee,
                 fee_paid=False,
             )
         )

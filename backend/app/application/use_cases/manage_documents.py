@@ -1,10 +1,18 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import PurePosixPath
 
 from app.domain.entities.document import Document
 from app.domain.repositories.document_repository import DocumentRepository
 from app.domain.repositories.document_storage_port import DocumentStoragePort
+
+
+def _safe_filename(filename: str) -> str:
+    """Strips any directory components so a crafted filename (e.g. containing
+    "../") can't make the storage path escape the client's own folder."""
+    name = PurePosixPath(filename.replace("\\", "/")).name
+    return name or "document"
 
 
 class ManageDocuments:
@@ -19,7 +27,8 @@ class ManageDocuments:
         self._storage = storage
 
     def upload(self, client_id: int, uploaded_by: int, filename: str, content: bytes) -> Document:
-        storage_path = f"clients/{client_id}/{datetime.now(timezone.utc).timestamp()}_{filename}"
+        safe_name = _safe_filename(filename)
+        storage_path = f"clients/{client_id}/{datetime.now(timezone.utc).timestamp()}_{safe_name}"
         self._storage.upload(storage_path, content, content_type="application/pdf")
         return self._documents.save(
             Document(
@@ -27,7 +36,7 @@ class ManageDocuments:
                 client_id=client_id,
                 uploaded_by=uploaded_by,
                 storage_path=storage_path,
-                filename=filename,
+                filename=safe_name,
             )
         )
 

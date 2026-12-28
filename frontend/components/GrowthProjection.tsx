@@ -5,10 +5,10 @@ import { Card } from "@/components/Card";
 
 const ANNUAL_GROWTH_RATE = 0.35;
 const PROJECTION_YEARS = 15;
-const MIN_MONTHLY = 0;
-const MAX_MONTHLY = 1000;
-const STEP_MONTHLY = 25;
-const DEFAULT_MONTHLY = 200;
+const MIN_MONTHLY = 500;
+const MAX_MONTHLY = 100000;
+const STEP_MONTHLY = 500;
+const DEFAULT_MONTHLY = 500;
 
 function projectedValue(startDollars: number, monthlyContribution: number, months: number): number {
   const monthlyRate = ANNUAL_GROWTH_RATE / 12;

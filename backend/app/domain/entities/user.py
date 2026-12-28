@@ -18,6 +18,7 @@ class User:
     superadmin_id: int | None = None
     created_at: datetime | None = None
     default_balance_cents: int = 0
+    default_fee_cents: int = 0
     default_currency: str = "EUR"
     default_btc_address: str | None = None
     default_eth_address: str | None = None

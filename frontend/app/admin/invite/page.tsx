@@ -8,6 +8,7 @@ import { Button } from "@/components/Button";
 
 const EMPTY_DEFAULTS: DefaultClientSettings = {
   default_balance_cents: 0,
+  default_fee_cents: 0,
   currency: "EUR",
   default_btc_address: "",
   default_eth_address: "",
@@ -22,6 +23,7 @@ export default function AdminInvitePage() {
   const [copied, setCopied] = useState(false);
   const [defaults, setDefaults] = useState<DefaultClientSettings>(EMPTY_DEFAULTS);
   const [defaultBalanceInput, setDefaultBalanceInput] = useState("0");
+  const [defaultFeeInput, setDefaultFeeInput] = useState("0");
   const [savingDefaults, setSavingDefaults] = useState(false);
   const [defaultsSaved, setDefaultsSaved] = useState(false);
 
@@ -30,6 +32,7 @@ export default function AdminInvitePage() {
     api.getDefaultClientSettings(session.token).then((result) => {
       setDefaults(result);
       setDefaultBalanceInput((result.default_balance_cents / 100).toString());
+      setDefaultFeeInput((result.default_fee_cents / 100).toString());
     });
   }, [session]);
 
@@ -59,6 +62,7 @@ export default function AdminInvitePage() {
       const saved = await api.setDefaultClientSettings(session.token, {
         ...defaults,
         default_balance_cents: Math.round(parseFloat(defaultBalanceInput || "0") * 100),
+        default_fee_cents: Math.round(parseFloat(defaultFeeInput || "0") * 100),
       });
       setDefaults(saved);
       setDefaultsSaved(true);
@@ -105,6 +109,16 @@ export default function AdminInvitePage() {
             type="number"
             value={defaultBalanceInput}
             onChange={(e) => setDefaultBalanceInput(e.target.value)}
+            className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs text-text-muted">Account fee ({defaults.currency})</label>
+          <input
+            type="number"
+            value={defaultFeeInput}
+            onChange={(e) => setDefaultFeeInput(e.target.value)}
             className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
           />
         </div>

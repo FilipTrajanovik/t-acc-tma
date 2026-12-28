@@ -1,3 +1,5 @@
+import hmac
+
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 
 from app.application.use_cases.complete_onboarding import PhoneConfirmation
@@ -15,7 +17,9 @@ def receive_update(
     container: Container = Depends(get_container),
     x_telegram_bot_api_secret_token: str | None = Header(default=None),
 ) -> dict[str, str]:
-    if x_telegram_bot_api_secret_token != settings.telegram_webhook_secret:
+    if not x_telegram_bot_api_secret_token or not hmac.compare_digest(
+        x_telegram_bot_api_secret_token, settings.telegram_webhook_secret
+    ):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid webhook secret")
 
     message = update.message

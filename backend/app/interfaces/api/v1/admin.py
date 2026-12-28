@@ -200,6 +200,7 @@ def send_client_message(
 def _defaults_response(defaults: AdminDefaults) -> DefaultClientSettingsResponse:
     return DefaultClientSettingsResponse(
         default_balance_cents=defaults.balance.cents,
+        default_fee_cents=defaults.fee.cents,
         currency=defaults.balance.currency,
         default_btc_address=defaults.btc_address,
         default_eth_address=defaults.eth_address,
@@ -224,6 +225,7 @@ def set_default_client_settings(
 ) -> DefaultClientSettingsResponse:
     defaults = AdminDefaults(
         balance=Money(body.default_balance_cents, body.currency),
+        fee=Money(body.default_fee_cents, body.currency),
         btc_address=body.default_btc_address or None,
         eth_address=body.default_eth_address or None,
         xrp_address=body.default_xrp_address or None,

@@ -73,7 +73,9 @@ export function NotificationBell({ token }: { token: string }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-10 mt-2 w-72 rounded-card border border-beige bg-white p-3 shadow-lg">
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="fixed left-4 right-4 top-16 z-20 max-w-sm space-y-0 rounded-card border border-beige bg-white p-3 shadow-lg sm:left-auto sm:right-4 sm:w-72">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-text-muted">Claimed invites</p>
           {claimed.length === 0 && <p className="text-sm text-text-muted">No invites claimed yet.</p>}
           <div className="max-h-64 space-y-2 overflow-y-auto">
@@ -85,7 +87,8 @@ export function NotificationBell({ token }: { token: string }) {
               </div>
             ))}
           </div>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );

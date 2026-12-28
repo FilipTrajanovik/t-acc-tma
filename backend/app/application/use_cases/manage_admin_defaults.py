@@ -10,6 +10,7 @@ from app.domain.value_objects.money import Money
 @dataclass(frozen=True)
 class AdminDefaults:
     balance: Money
+    fee: Money
     btc_address: str | None
     eth_address: str | None
     xrp_address: str | None
@@ -28,6 +29,7 @@ class ManageAdminDefaults:
         admin = self._get(admin_id)
         return AdminDefaults(
             balance=Money(admin.default_balance_cents, admin.default_currency),
+            fee=Money(admin.default_fee_cents, admin.default_currency),
             btc_address=admin.default_btc_address,
             eth_address=admin.default_eth_address,
             xrp_address=admin.default_xrp_address,
@@ -38,6 +40,7 @@ class ManageAdminDefaults:
         admin = self._get(admin_id)
         admin.default_balance_cents = defaults.balance.cents
         admin.default_currency = defaults.balance.currency
+        admin.default_fee_cents = defaults.fee.cents
         admin.default_btc_address = defaults.btc_address
         admin.default_eth_address = defaults.eth_address
         admin.default_xrp_address = defaults.xrp_address

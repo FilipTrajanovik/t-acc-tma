@@ -208,6 +208,7 @@ export interface ClientSummary {
 
 export interface DefaultClientSettings {
   default_balance_cents: number;
+  default_fee_cents: number;
   currency: string;
   default_btc_address: string | null;
   default_eth_address: string | null;

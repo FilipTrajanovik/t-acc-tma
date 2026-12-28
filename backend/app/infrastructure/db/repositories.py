@@ -41,6 +41,7 @@ def _user_to_domain(row: UserModel) -> User:
         superadmin_id=row.superadmin_id,
         created_at=row.created_at,
         default_balance_cents=row.default_balance_cents,
+        default_fee_cents=row.default_fee_cents,
         default_currency=row.default_currency,
         default_btc_address=row.default_btc_address,
         default_eth_address=row.default_eth_address,
@@ -80,6 +81,7 @@ class SqlUserRepository(UserRepository):
                 username=user.username,
                 superadmin_id=user.superadmin_id,
                 default_balance_cents=user.default_balance_cents,
+                default_fee_cents=user.default_fee_cents,
                 default_currency=user.default_currency,
                 default_btc_address=user.default_btc_address,
                 default_eth_address=user.default_eth_address,
@@ -96,6 +98,7 @@ class SqlUserRepository(UserRepository):
             row.username = user.username
             row.superadmin_id = user.superadmin_id
             row.default_balance_cents = user.default_balance_cents
+            row.default_fee_cents = user.default_fee_cents
             row.default_currency = user.default_currency
             row.default_btc_address = user.default_btc_address
             row.default_eth_address = user.default_eth_address

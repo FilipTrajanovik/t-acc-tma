@@ -22,6 +22,7 @@ class SendClientMessageRequest(BaseModel):
 
 class DefaultClientSettingsRequest(BaseModel):
     default_balance_cents: int = 0
+    default_fee_cents: int = 0
     currency: str = "EUR"
     default_btc_address: str | None = None
     default_eth_address: str | None = None
@@ -31,6 +32,7 @@ class DefaultClientSettingsRequest(BaseModel):
 
 class DefaultClientSettingsResponse(BaseModel):
     default_balance_cents: int
+    default_fee_cents: int
     currency: str
     default_btc_address: str | None
     default_eth_address: str | None

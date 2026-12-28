@@ -25,6 +25,7 @@ class UserModel(Base):
 
     # Defaults an admin configures for their own newly-activated clients.
     default_balance_cents: Mapped[int] = mapped_column(Integer, default=0)
+    default_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
     default_currency: Mapped[str] = mapped_column(String(3), default="EUR")
     default_btc_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     default_eth_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
