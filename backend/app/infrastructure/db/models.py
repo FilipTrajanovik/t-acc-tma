@@ -24,8 +24,8 @@ class UserModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     # Defaults an admin configures for their own newly-activated clients.
-    default_balance_cents: Mapped[int] = mapped_column(Integer, default=0)
-    default_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
+    default_balance_cents: Mapped[int] = mapped_column(BigInteger, default=0)
+    default_fee_cents: Mapped[int] = mapped_column(BigInteger, default=0)
     default_currency: Mapped[str] = mapped_column(String(3), default="USD")
     default_btc_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     default_eth_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -39,9 +39,9 @@ class ClientModel(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     admin_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    balance_cents: Mapped[int] = mapped_column(Integer, default=0)
+    balance_cents: Mapped[int] = mapped_column(BigInteger, default=0)
     currency: Mapped[str] = mapped_column(String(3), default="USD")
-    fee_cents: Mapped[int] = mapped_column(Integer, default=0)
+    fee_cents: Mapped[int] = mapped_column(BigInteger, default=0)
     fee_paid: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -77,7 +77,7 @@ class WithdrawalModel(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"))
-    amount_cents: Mapped[int] = mapped_column(Integer)
+    amount_cents: Mapped[int] = mapped_column(BigInteger)
     currency: Mapped[str] = mapped_column(String(3), default="USD")
     status: Mapped[str] = mapped_column(String(20), default="pending")
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
