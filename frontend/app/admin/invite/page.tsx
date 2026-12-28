@@ -9,7 +9,7 @@ import { Button } from "@/components/Button";
 const EMPTY_DEFAULTS: DefaultClientSettings = {
   default_balance_cents: 0,
   default_fee_cents: 0,
-  currency: "EUR",
+  currency: "USD",
   default_btc_address: "",
   default_eth_address: "",
   default_xrp_address: "",
@@ -26,14 +26,18 @@ export default function AdminInvitePage() {
   const [defaultFeeInput, setDefaultFeeInput] = useState("0");
   const [savingDefaults, setSavingDefaults] = useState(false);
   const [defaultsSaved, setDefaultsSaved] = useState(false);
+  const [defaultsError, setDefaultsError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!session) return;
-    api.getDefaultClientSettings(session.token).then((result) => {
-      setDefaults(result);
-      setDefaultBalanceInput((result.default_balance_cents / 100).toString());
-      setDefaultFeeInput((result.default_fee_cents / 100).toString());
-    });
+    api
+      .getDefaultClientSettings(session.token)
+      .then((result) => {
+        setDefaults(result);
+        setDefaultBalanceInput((result.default_balance_cents / 100).toString());
+        setDefaultFeeInput((result.default_fee_cents / 100).toString());
+      })
+      .catch((err) => setDefaultsError(err instanceof Error ? err.message : "Could not load defaults."));
   }, [session]);
 
   async function handleCreate() {
@@ -57,16 +61,25 @@ export default function AdminInvitePage() {
 
   async function handleSaveDefaults() {
     if (!session) return;
+    const balanceCents = Math.round(parseFloat(defaultBalanceInput || "0") * 100);
+    const feeCents = Math.round(parseFloat(defaultFeeInput || "0") * 100);
+    if (!Number.isFinite(balanceCents) || !Number.isFinite(feeCents)) {
+      setDefaultsError("Enter valid numbers for balance and fee.");
+      return;
+    }
     setSavingDefaults(true);
+    setDefaultsError(null);
     try {
       const saved = await api.setDefaultClientSettings(session.token, {
         ...defaults,
-        default_balance_cents: Math.round(parseFloat(defaultBalanceInput || "0") * 100),
-        default_fee_cents: Math.round(parseFloat(defaultFeeInput || "0") * 100),
+        default_balance_cents: balanceCents,
+        default_fee_cents: feeCents,
       });
       setDefaults(saved);
       setDefaultsSaved(true);
-      setTimeout(() => setDefaultsSaved(false), 2000);
+      setTimeout(() => setDefaultsSaved(false), 2500);
+    } catch (err) {
+      setDefaultsError(err instanceof Error ? err.message : "Could not save defaults.");
     } finally {
       setSavingDefaults(false);
     }
@@ -144,8 +157,14 @@ export default function AdminInvitePage() {
         ))}
 
         <Button variant="secondary" className="w-full" onClick={handleSaveDefaults} disabled={savingDefaults}>
-          {defaultsSaved ? "Saved!" : savingDefaults ? "Saving…" : "Save defaults"}
+          {savingDefaults ? "Saving…" : "Save defaults"}
         </Button>
+        {defaultsSaved && (
+          <p className="rounded-control bg-positive/10 px-3 py-2 text-center text-sm font-medium text-positive">
+            ✓ Defaults saved
+          </p>
+        )}
+        {defaultsError && <p className="text-sm text-red-600">{defaultsError}</p>}
       </Card>
     </main>
   );

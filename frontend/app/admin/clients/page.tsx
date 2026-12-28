@@ -36,6 +36,12 @@ export default function AdminClientsPage() {
   const [reassignDrafts, setReassignDrafts] = useState<Record<number, string>>({});
   const [messageDrafts, setMessageDrafts] = useState<Record<number, string>>({});
   const [messageStatus, setMessageStatus] = useState<Record<number, string>>({});
+  const [actionStatus, setActionStatus] = useState<Record<string, { text: string; error: boolean }>>({});
+
+  function flashStatus(key: string, text: string, error = false) {
+    setActionStatus((prev) => ({ ...prev, [key]: { text, error } }));
+    setTimeout(() => setActionStatus((prev) => ({ ...prev, [key]: { text: "", error: false } })), 2500);
+  }
 
   function loadClients() {
     if (!session) return;
@@ -114,23 +120,58 @@ export default function AdminClientsPage() {
   async function saveBalance(client: ClientSummary) {
     if (!session) return;
     const draft = draftFor(client);
-    await api.setClientBalance(session.token, client.id, Math.round(parseFloat(draft.balance) * 100));
-    loadClients();
+    const cents = Math.round(parseFloat(draft.balance) * 100);
+    if (!Number.isFinite(cents)) {
+      flashStatus(`balance:${client.id}`, "Enter a valid number.", true);
+      return;
+    }
+    try {
+      await api.setClientBalance(session.token, client.id, cents);
+      setEditing((prev) => {
+        const next = { ...prev };
+        delete next[client.id];
+        return next;
+      });
+      loadClients();
+      flashStatus(`balance:${client.id}`, "Balance saved.");
+    } catch (err) {
+      flashStatus(`balance:${client.id}`, err instanceof Error ? err.message : "Could not save balance.", true);
+    }
   }
 
   async function saveFee(client: ClientSummary) {
     if (!session) return;
     const draft = draftFor(client);
-    await api.setClientFee(session.token, client.id, Math.round(parseFloat(draft.fee) * 100), draft.paid);
-    loadClients();
+    const cents = Math.round(parseFloat(draft.fee) * 100);
+    if (!Number.isFinite(cents)) {
+      flashStatus(`fee:${client.id}`, "Enter a valid number.", true);
+      return;
+    }
+    try {
+      await api.setClientFee(session.token, client.id, cents, draft.paid);
+      setEditing((prev) => {
+        const next = { ...prev };
+        delete next[client.id];
+        return next;
+      });
+      loadClients();
+      flashStatus(`fee:${client.id}`, "Fee saved.");
+    } catch (err) {
+      flashStatus(`fee:${client.id}`, err instanceof Error ? err.message : "Could not save fee.", true);
+    }
   }
 
   async function reassignAdmin(client: ClientSummary) {
     if (!session) return;
     const adminUserId = reassignDrafts[client.id];
     if (!adminUserId) return;
-    await api.reassignClientAdmin(session.token, client.id, Number(adminUserId));
-    loadClients();
+    try {
+      await api.reassignClientAdmin(session.token, client.id, Number(adminUserId));
+      loadClients();
+      flashStatus(`reassign:${client.id}`, "Reassigned.");
+    } catch (err) {
+      flashStatus(`reassign:${client.id}`, err instanceof Error ? err.message : "Could not reassign.", true);
+    }
   }
 
   async function sendMessage(client: ClientSummary) {
@@ -223,6 +264,13 @@ export default function AdminClientsPage() {
                     <Button variant="secondary" onClick={() => reassignAdmin(client)}>
                       Reassign
                     </Button>
+                    {actionStatus[`reassign:${client.id}`]?.text && (
+                      <span
+                        className={`text-xs ${actionStatus[`reassign:${client.id}`].error ? "text-red-600" : "text-positive"}`}
+                      >
+                        {actionStatus[`reassign:${client.id}`].text}
+                      </span>
+                    )}
                   </div>
                 )}
 
@@ -270,10 +318,17 @@ export default function AdminClientsPage() {
                       className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
                     />
                   </div>
-                  <div className="flex items-end">
+                  <div className="flex flex-col items-start gap-1">
                     <Button variant="secondary" className="w-full" onClick={() => saveBalance(client)}>
                       Save balance
                     </Button>
+                    {actionStatus[`balance:${client.id}`]?.text && (
+                      <span
+                        className={`text-xs ${actionStatus[`balance:${client.id}`].error ? "text-red-600" : "text-positive"}`}
+                      >
+                        {actionStatus[`balance:${client.id}`].text}
+                      </span>
+                    )}
                   </div>
 
                   <div>
@@ -285,18 +340,27 @@ export default function AdminClientsPage() {
                       className="w-full rounded-control border border-beige px-2 py-1.5 text-sm"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-1 text-xs text-text-muted">
-                      <input
-                        type="checkbox"
-                        checked={draft.paid}
-                        onChange={(e) => updateDraft(client.id, { paid: e.target.checked })}
-                      />
-                      Paid
-                    </label>
-                    <Button variant="secondary" className="w-full" onClick={() => saveFee(client)}>
-                      Save fee
-                    </Button>
+                  <div className="flex flex-col items-start gap-1">
+                    <div className="flex items-center gap-2">
+                      <label className="flex items-center gap-1 text-xs text-text-muted">
+                        <input
+                          type="checkbox"
+                          checked={draft.paid}
+                          onChange={(e) => updateDraft(client.id, { paid: e.target.checked })}
+                        />
+                        Paid
+                      </label>
+                      <Button variant="secondary" className="w-full" onClick={() => saveFee(client)}>
+                        Save fee
+                      </Button>
+                    </div>
+                    {actionStatus[`fee:${client.id}`]?.text && (
+                      <span
+                        className={`text-xs ${actionStatus[`fee:${client.id}`].error ? "text-red-600" : "text-positive"}`}
+                      >
+                        {actionStatus[`fee:${client.id}`].text}
+                      </span>
+                    )}
                   </div>
                 </div>
 

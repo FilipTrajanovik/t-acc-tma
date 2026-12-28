@@ -176,6 +176,7 @@ class SqlClientRepository(ClientRepository):
             row = self._session.get(ClientModel, client.id)
             row.admin_id = client.admin_id
             row.balance_cents = client.balance.cents
+            row.currency = client.balance.currency
             row.fee_cents = client.fee.cents
             row.fee_paid = client.fee_paid
         self._session.flush()

@@ -45,7 +45,7 @@ export const api = {
   getMyAccount: (token: string) =>
     request<ClientSummary>("/me/account", { method: "GET" }, token),
 
-  requestWithdrawal: (token: string, amountCents: number, currency = "EUR") =>
+  requestWithdrawal: (token: string, amountCents: number, currency = "USD") =>
     request<WithdrawalResponse>(
       "/me/withdrawals",
       { method: "POST", body: JSON.stringify({ amount_cents: amountCents, currency }) },
@@ -67,14 +67,14 @@ export const api = {
 
   listMyClients: (token: string) => request<ClientSummary[]>("/admin/clients", { method: "GET" }, token),
 
-  setClientBalance: (token: string, clientId: number, balanceCents: number, currency = "EUR") =>
+  setClientBalance: (token: string, clientId: number, balanceCents: number, currency = "USD") =>
     request<ClientSummary>(
       `/admin/clients/${clientId}/balance`,
       { method: "PUT", body: JSON.stringify({ balance_cents: balanceCents, currency }) },
       token,
     ),
 
-  setClientFee: (token: string, clientId: number, feeCents: number, paid: boolean, currency = "EUR") =>
+  setClientFee: (token: string, clientId: number, feeCents: number, paid: boolean, currency = "USD") =>
     request<ClientSummary>(
       `/admin/clients/${clientId}/fee`,
       { method: "PUT", body: JSON.stringify({ fee_cents: feeCents, currency, paid }) },

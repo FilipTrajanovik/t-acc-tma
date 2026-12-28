@@ -8,7 +8,7 @@ class Money:
     """An amount of money stored as integer minor units (cents) to avoid float error."""
 
     cents: int
-    currency: str = "EUR"
+    currency: str = "USD"
 
     def __post_init__(self) -> None:
         if self.cents < 0:
@@ -35,9 +35,9 @@ class Money:
         return self.cents / 100
 
     @classmethod
-    def from_amount(cls, amount: float, currency: str = "EUR") -> Money:
+    def from_amount(cls, amount: float, currency: str = "USD") -> Money:
         return cls(round(amount * 100), currency)
 
     @classmethod
-    def zero(cls, currency: str = "EUR") -> Money:
+    def zero(cls, currency: str = "USD") -> Money:
         return cls(0, currency)

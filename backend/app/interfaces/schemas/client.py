@@ -23,7 +23,7 @@ class SendClientMessageRequest(BaseModel):
 class DefaultClientSettingsRequest(BaseModel):
     default_balance_cents: int = 0
     default_fee_cents: int = 0
-    currency: str = "EUR"
+    currency: str = "USD"
     default_btc_address: str | None = None
     default_eth_address: str | None = None
     default_xrp_address: str | None = None
@@ -42,18 +42,18 @@ class DefaultClientSettingsResponse(BaseModel):
 
 class SetBalanceRequest(BaseModel):
     balance_cents: int
-    currency: str = "EUR"
+    currency: str = "USD"
 
 
 class SetFeeRequest(BaseModel):
     fee_cents: int
-    currency: str = "EUR"
+    currency: str = "USD"
     paid: bool
 
 
 class WithdrawalRequest(BaseModel):
     amount_cents: int
-    currency: str = "EUR"
+    currency: str = "USD"
 
 
 class WithdrawalResponse(BaseModel):

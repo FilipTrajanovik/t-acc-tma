@@ -19,7 +19,7 @@ class User:
     created_at: datetime | None = None
     default_balance_cents: int = 0
     default_fee_cents: int = 0
-    default_currency: str = "EUR"
+    default_currency: str = "USD"
     default_btc_address: str | None = None
     default_eth_address: str | None = None
     default_xrp_address: str | None = None
