@@ -331,7 +331,7 @@ export default function AdminClientsPage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs text-text-muted">Set balance</label>
+                    <label className="mb-1 block text-xs text-text-muted">Set balance ({client.currency})</label>
                     <input
                       type="number"
                       value={draft.balance}
@@ -353,7 +353,7 @@ export default function AdminClientsPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs text-text-muted">Set fee</label>
+                    <label className="mb-1 block text-xs text-text-muted">Set fee ({client.currency})</label>
                     <input
                       type="number"
                       value={draft.fee}
