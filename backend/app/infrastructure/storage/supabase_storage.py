@@ -35,3 +35,11 @@ class SupabaseStorage(DocumentStoragePort):
         response.raise_for_status()
         signed_path = response.json()["signedURL"]
         return f"{self._base_url.removesuffix('/storage/v1')}/storage/v1{signed_path}"
+
+    def public_url(self, path: str) -> str:
+        """A permanent URL for an object in a bucket marked Public in Supabase.
+
+        Unlike create_download_url, this never expires — right for content
+        meant to stay visible indefinitely, like a shop product's image.
+        """
+        return f"{self._base_url}/object/public/{self._bucket}/{path}"

@@ -10,10 +10,3 @@ class ProductResponse(BaseModel):
     price_cents: int
     currency: str
     created_at: datetime | None = None
-
-
-class UpsertProductRequest(BaseModel):
-    name: str
-    image_url: str
-    price_cents: int
-    currency: str = "USD"

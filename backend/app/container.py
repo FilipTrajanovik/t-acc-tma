@@ -82,6 +82,10 @@ class Container:
         return SupabaseStorage(settings.supabase_url, settings.supabase_service_role_key, settings.supabase_documents_bucket)
 
     @property
+    def product_storage(self) -> SupabaseStorage:
+        return SupabaseStorage(settings.supabase_url, settings.supabase_service_role_key, settings.supabase_products_bucket)
+
+    @property
     def init_data_verifier(self) -> InitDataVerifier:
         return InitDataVerifier(settings.telegram_bot_token)
 
