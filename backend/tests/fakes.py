@@ -4,6 +4,7 @@ from app.domain.entities.client import Client
 from app.domain.entities.deposit_address import DepositAddress
 from app.domain.entities.document import Document
 from app.domain.entities.invite import Invite
+from app.domain.entities.product import Product
 from app.domain.entities.user import User
 from app.domain.entities.withdrawal import Withdrawal
 from app.domain.repositories.client_repository import ClientRepository
@@ -11,6 +12,7 @@ from app.domain.repositories.deposit_address_repository import DepositAddressRep
 from app.domain.repositories.document_repository import DocumentRepository
 from app.domain.repositories.document_storage_port import DocumentStoragePort
 from app.domain.repositories.invite_repository import InviteRepository
+from app.domain.repositories.product_repository import ProductRepository
 from app.domain.repositories.user_repository import UserRepository
 from app.domain.repositories.withdrawal_repository import WithdrawalRepository
 from app.domain.value_objects.crypto_currency import CryptoCurrency
@@ -153,6 +155,28 @@ class InMemoryDepositAddressRepository(DepositAddressRepository):
 
     def delete(self, deposit_address_id: int) -> None:
         self._rows.pop(deposit_address_id, None)
+
+
+class InMemoryProductRepository(ProductRepository):
+    def __init__(self) -> None:
+        self._rows: dict[int, Product] = {}
+        self._next_id = 1
+
+    def list_all(self) -> list[Product]:
+        return list(self._rows.values())
+
+    def get_by_id(self, product_id: int) -> Product | None:
+        return self._rows.get(product_id)
+
+    def save(self, product: Product) -> Product:
+        if product.id is None:
+            product.id = self._next_id
+            self._next_id += 1
+        self._rows[product.id] = product
+        return product
+
+    def delete(self, product_id: int) -> None:
+        self._rows.pop(product_id, None)
 
 
 class FakeDocumentStorage(DocumentStoragePort):

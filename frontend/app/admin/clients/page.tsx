@@ -229,6 +229,11 @@ export default function AdminClientsPage() {
           <Link href="/profile" className="self-center text-sm font-medium text-navy">
             Edit Profile
           </Link>
+          {(session.role === "superadmin" || session.role === "owner") && (
+            <Link href="/shop">
+              <Button variant="secondary">Shop</Button>
+            </Link>
+          )}
           {session.role === "admin" && (
             <Link href="/admin/invite">
               <Button>+ Invite client</Button>

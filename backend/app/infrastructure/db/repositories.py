@@ -8,6 +8,7 @@ from app.domain.entities.client import Client
 from app.domain.entities.deposit_address import DepositAddress
 from app.domain.entities.document import Document
 from app.domain.entities.invite import Invite, InviteStatus
+from app.domain.entities.product import Product
 from app.domain.entities.user import User
 from app.domain.entities.withdrawal import Withdrawal, WithdrawalStatus
 from app.domain.exceptions import ConflictError
@@ -16,6 +17,7 @@ from app.domain.repositories.client_repository import ClientRepository
 from app.domain.repositories.deposit_address_repository import DepositAddressRepository
 from app.domain.repositories.document_repository import DocumentRepository
 from app.domain.repositories.invite_repository import InviteRepository
+from app.domain.repositories.product_repository import ProductRepository
 from app.domain.repositories.user_repository import UserRepository
 from app.domain.repositories.withdrawal_repository import WithdrawalRepository
 from app.domain.value_objects.crypto_currency import CryptoCurrency
@@ -27,6 +29,7 @@ from app.infrastructure.db.models import (
     DepositAddressModel,
     DocumentModel,
     InviteModel,
+    ProductModel,
     UserModel,
     WithdrawalModel,
 )
@@ -360,6 +363,54 @@ class SqlDocumentRepository(DocumentRepository):
         self._session.flush()
         self._session.refresh(row)
         return _document_to_domain(row)
+
+
+def _product_to_domain(row: ProductModel) -> Product:
+    return Product(
+        id=row.id,
+        name=row.name,
+        image_url=row.image_url,
+        price=Money(row.price_cents, row.currency),
+        created_at=row.created_at,
+    )
+
+
+class SqlProductRepository(ProductRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def list_all(self) -> list[Product]:
+        rows = self._session.scalars(select(ProductModel).order_by(ProductModel.created_at.desc())).all()
+        return [_product_to_domain(row) for row in rows]
+
+    def get_by_id(self, product_id: int) -> Product | None:
+        row = self._session.get(ProductModel, product_id)
+        return _product_to_domain(row) if row else None
+
+    def save(self, product: Product) -> Product:
+        if product.id is None:
+            row = ProductModel(
+                name=product.name,
+                image_url=product.image_url,
+                price_cents=product.price.cents,
+                currency=product.price.currency,
+            )
+            self._session.add(row)
+        else:
+            row = self._session.get(ProductModel, product.id)
+            row.name = product.name
+            row.image_url = product.image_url
+            row.price_cents = product.price.cents
+            row.currency = product.price.currency
+        self._session.flush()
+        self._session.refresh(row)
+        return _product_to_domain(row)
+
+    def delete(self, product_id: int) -> None:
+        row = self._session.get(ProductModel, product_id)
+        if row is not None:
+            self._session.delete(row)
+            self._session.flush()
 
 
 def _deposit_address_to_domain(row: DepositAddressModel) -> DepositAddress:

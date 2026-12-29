@@ -12,6 +12,7 @@ const CLIENT_LINKS = [
   { href: "/deposit", label: "Deposit" },
   { href: "/documents", label: "Documents" },
   { href: "/withdraw", label: "Withdraw" },
+  { href: "/shop", label: "Shop" },
   { href: "/contact", label: "Contact" },
   { href: "/profile", label: "Profile" },
 ];

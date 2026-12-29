@@ -96,6 +96,17 @@ class DocumentModel(Base):
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ProductModel(Base):
+    __tablename__ = "products"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    image_url: Mapped[str] = mapped_column(String(1024))
+    price_cents: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(3), default="USD")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class DepositAddressModel(Base):
     __tablename__ = "deposit_addresses"
     __table_args__ = (UniqueConstraint("client_id", "currency", name="uq_deposit_address_client_currency"),)

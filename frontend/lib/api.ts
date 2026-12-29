@@ -182,6 +182,32 @@ export const api = {
       token,
     ),
 
+  listProducts: (token: string) => request<Product[]>("/shop/products", { method: "GET" }, token),
+
+  createProduct: (token: string, name: string, imageUrl: string, priceCents: number, currency = "USD") =>
+    request<Product>(
+      "/shop/products",
+      { method: "POST", body: JSON.stringify({ name, image_url: imageUrl, price_cents: priceCents, currency }) },
+      token,
+    ),
+
+  updateProduct: (
+    token: string,
+    productId: number,
+    name: string,
+    imageUrl: string,
+    priceCents: number,
+    currency = "USD",
+  ) =>
+    request<Product>(
+      `/shop/products/${productId}`,
+      { method: "PUT", body: JSON.stringify({ name, image_url: imageUrl, price_cents: priceCents, currency }) },
+      token,
+    ),
+
+  deleteProduct: (token: string, productId: number) =>
+    request<void>(`/shop/products/${productId}`, { method: "DELETE" }, token),
+
   getDefaultClientSettings: (token: string) =>
     request<DefaultClientSettings>("/admin/settings/defaults", { method: "GET" }, token),
 
@@ -266,6 +292,15 @@ export interface InviteSummary {
   status: "pending" | "claimed" | "used";
   display_name: string | null;
   email: string | null;
+  created_at: string | null;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  image_url: string;
+  price_cents: number;
+  currency: string;
   created_at: string | null;
 }
 

@@ -100,6 +100,9 @@ export default function OwnerPage() {
           <Link href="/admin/clients">
             <Button>Manage Clients</Button>
           </Link>
+          <Link href="/shop">
+            <Button variant="secondary">Shop</Button>
+          </Link>
         </div>
       </div>
 
