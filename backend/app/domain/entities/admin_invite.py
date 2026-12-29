@@ -12,10 +12,13 @@ class AdminInviteStatus(str, Enum):
 
 @dataclass
 class AdminInvite:
-    """A one-time link an owner hands someone they want to make an admin.
+    """A reusable link an owner hands out to promote people to admin.
 
     Unlike a client Invite, claiming it promotes the claimer's own account
-    straight to ADMIN — there's no balance/phone-confirmation step.
+    straight to ADMIN — there's no balance/phone-confirmation step. The link
+    never expires and is not consumed by a claim: any number of people can
+    open it and each is promoted. used_by_user_id/used_at just reflect the
+    most recent claim, for the owner's visibility.
     """
 
     id: int | None
@@ -27,8 +30,5 @@ class AdminInvite:
     used_at: datetime | None = None
 
     def claim(self, user_id: int, used_at: datetime) -> None:
-        if self.status is not AdminInviteStatus.PENDING:
-            raise ValueError("This admin invite link is invalid or has already been used.")
-        self.status = AdminInviteStatus.USED
         self.used_by_user_id = user_id
         self.used_at = used_at

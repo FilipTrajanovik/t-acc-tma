@@ -109,7 +109,8 @@ export default function OwnerPage() {
       <Card className="space-y-3">
         <h2 className="font-medium text-navy-deep">Invite a new admin</h2>
         <p className="text-xs text-text-muted">
-          Generate a one-time link. Whoever opens it in Telegram is promoted to admin automatically.
+          Generate a link that never expires. Anyone who opens it in Telegram is promoted to admin
+          automatically — share it with as many people as you like.
         </p>
         <Button onClick={handleCreateAdminInvite} disabled={creatingAdminInvite} className="w-full">
           {creatingAdminInvite ? "Generating…" : "Generate admin invite link"}

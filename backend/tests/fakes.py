@@ -3,10 +3,12 @@ from __future__ import annotations
 from app.domain.entities.client import Client
 from app.domain.entities.deposit_address import DepositAddress
 from app.domain.entities.document import Document
+from app.domain.entities.admin_invite import AdminInvite
 from app.domain.entities.invite import Invite
 from app.domain.entities.product import Product
 from app.domain.entities.user import User
 from app.domain.entities.withdrawal import Withdrawal
+from app.domain.repositories.admin_invite_repository import AdminInviteRepository
 from app.domain.repositories.client_repository import ClientRepository
 from app.domain.repositories.deposit_address_repository import DepositAddressRepository
 from app.domain.repositories.document_repository import DocumentRepository
@@ -155,6 +157,25 @@ class InMemoryDepositAddressRepository(DepositAddressRepository):
 
     def delete(self, deposit_address_id: int) -> None:
         self._rows.pop(deposit_address_id, None)
+
+
+class InMemoryAdminInviteRepository(AdminInviteRepository):
+    def __init__(self) -> None:
+        self._rows: dict[str, AdminInvite] = {}
+        self._next_id = 1
+
+    def get_by_token(self, token: str) -> AdminInvite | None:
+        return self._rows.get(token)
+
+    def list_by_owner(self, owner_id: int) -> list[AdminInvite]:
+        return [invite for invite in self._rows.values() if invite.owner_id == owner_id]
+
+    def save(self, invite: AdminInvite) -> AdminInvite:
+        if invite.id is None:
+            invite.id = self._next_id
+            self._next_id += 1
+        self._rows[invite.token] = invite
+        return invite
 
 
 class InMemoryProductRepository(ProductRepository):
