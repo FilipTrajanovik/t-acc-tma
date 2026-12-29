@@ -92,8 +92,9 @@ export default function AdminInvitePage() {
       <h1 className="text-2xl font-semibold text-navy-deep">Invite a client</h1>
       <Card className="space-y-4">
         <p className="text-sm text-text-muted">
-          Generate a one-time link. Opening it in Telegram will ask the client to share their phone number, email,
-          and allow notifications before their account is activated.
+          Generate a link that never expires — share it with as many prospective clients as you like. Opening
+          it in Telegram will ask each of them to share their phone number and email before their own account
+          is activated.
         </p>
         <Button onClick={handleCreate} disabled={creating} className="w-full">
           {creating ? "Generating…" : "Generate invite link"}

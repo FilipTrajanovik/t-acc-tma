@@ -106,8 +106,8 @@ export const api = {
       body: JSON.stringify({ telegram_id: telegramId, display_name: displayName, email }),
     }),
 
-  getInviteStatus: (inviteToken: string) =>
-    request<InviteStatus>(`/invites/${inviteToken}/status`, { method: "GET" }),
+  getInviteStatus: (inviteToken: string, telegramId: number) =>
+    request<InviteStatus>(`/invites/${inviteToken}/status?telegram_id=${telegramId}`, { method: "GET" }),
 
   notifyInviteReopened: (token: string, inviteToken: string) =>
     request<{ status: string }>(`/invites/${inviteToken}/reopened`, { method: "POST" }, token),
@@ -174,6 +174,9 @@ export const api = {
       { method: "DELETE" },
       token,
     ),
+
+  deleteClient: (token: string, clientId: number) =>
+    request<void>(`/admin/clients/${clientId}`, { method: "DELETE" }, token),
 
   sendClientMessage: (token: string, clientId: number, text: string) =>
     request<{ status: string }>(
@@ -288,6 +291,7 @@ export interface InviteStatus {
 }
 
 export interface InviteSummary {
+  id: number;
   token: string;
   status: "pending" | "claimed" | "used";
   display_name: string | null;

@@ -13,6 +13,11 @@ class InviteRepository(ABC):
     def get_by_telegram_id_and_status(self, telegram_id: int, status: InviteStatus) -> Invite | None: ...
 
     @abstractmethod
+    def get_claim(self, token: str, telegram_id: int) -> Invite | None:
+        """This specific telegram user's own row for this link, if they've opened it before."""
+        ...
+
+    @abstractmethod
     def list_by_admin(self, admin_id: int) -> list[Invite]: ...
 
     @abstractmethod

@@ -50,7 +50,9 @@ class InviteModel(Base):
     __tablename__ = "invites"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    # Not unique: the same link token is shared by every claimant's own row,
+    # distinguished by telegram_id, so one link can be claimed by many people.
+    token: Mapped[str] = mapped_column(String(64), index=True)
     admin_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     status: Mapped[str] = mapped_column(String(20), default="pending")
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)

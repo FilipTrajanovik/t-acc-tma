@@ -13,13 +13,16 @@ class InviteStatus(str, Enum):
 
 @dataclass
 class Invite:
-    """A one-time link an admin hands a prospective client.
+    """One row per prospective client's progress through a reusable invite link.
 
-    PENDING -> CLAIMED happens when the invitee opens the Mini App and enters
-    their email (we now know their telegram_id). CLAIMED -> USED only happens
-    once the Telegram bot webhook confirms they actually shared their phone
-    number as a contact message — the phone cannot come from the Mini App's
-    JavaScript, only from the bot.
+    The same admin-generated token can be claimed by any number of different
+    telegram users — each gets their own Invite row, looked up by
+    (token, telegram_id), so claims never collide or expire the link for
+    anyone else. PENDING -> CLAIMED happens when the invitee opens the Mini
+    App and enters their email (we now know their telegram_id). CLAIMED ->
+    USED only happens once the Telegram bot webhook confirms they actually
+    shared their phone number as a contact message — the phone cannot come
+    from the Mini App's JavaScript, only from the bot.
     """
 
     id: int | None
@@ -33,8 +36,8 @@ class Invite:
     used_at: datetime | None = None
 
     def claim(self, telegram_id: int, display_name: str, email: str) -> None:
-        if self.status is not InviteStatus.PENDING:
-            raise ValueError("Invite is not available to claim")
+        if self.status is InviteStatus.USED:
+            raise ValueError("You've already completed onboarding with this invite")
         self.status = InviteStatus.CLAIMED
         self.telegram_id = telegram_id
         self.display_name = display_name

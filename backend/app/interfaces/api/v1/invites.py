@@ -48,12 +48,19 @@ def claim_invite(
 @router.get("/{token}/status", response_model=InviteStatusResponse)
 def get_invite_status(
     token: str,
+    telegram_id: int,
     container: Container = Depends(get_container),
 ) -> InviteStatusResponse:
-    invite = container.invites.get_by_token(token)
-    if invite is None:
+    # The link is shared by many claimants, so status is per-(token, telegram_id):
+    # this caller's own progress, not some other claimant's.
+    claim = container.invites.get_claim(token, telegram_id)
+    if claim is not None:
+        return InviteStatusResponse(status=claim.status.value)
+
+    link = container.invites.get_by_token(token)
+    if link is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invite not found")
-    return InviteStatusResponse(status=invite.status.value)
+    return InviteStatusResponse(status="pending")
 
 
 @router.post("/{token}/reopened")

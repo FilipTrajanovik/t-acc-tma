@@ -22,9 +22,9 @@ export default function OnboardPage() {
     if (pollRef.current) clearInterval(pollRef.current);
   }, []);
 
-  function startPollingForPhoneConfirmation() {
+  function startPollingForPhoneConfirmation(telegramId: number) {
     pollRef.current = setInterval(async () => {
-      const result = await api.getInviteStatus(params.token).catch(() => null);
+      const result = await api.getInviteStatus(params.token, telegramId).catch(() => null);
       if (result?.status === "used") {
         if (pollRef.current) clearInterval(pollRef.current);
         router.replace("/my-account");
@@ -55,7 +55,7 @@ export default function OnboardPage() {
       // that bot webhook confirms it, so we poll until it does.
       await requestPhoneNumber();
       setStep("waiting-for-phone");
-      startPollingForPhoneConfirmation();
+      startPollingForPhoneConfirmation(user.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start onboarding.");
       setStep("error");

@@ -206,12 +206,27 @@ class SqlInviteRepository(InviteRepository):
         self._session = session
 
     def get_by_token(self, token: str) -> Invite | None:
-        row = self._session.scalar(select(InviteModel).where(InviteModel.token == token))
+        """Any row for this link token, just to confirm it exists and read its admin_id —
+        every claimant's row carries the same admin_id, so the oldest (the original,
+        unclaimed) row is as good a representative as any."""
+        row = self._session.scalar(
+            select(InviteModel).where(InviteModel.token == token).order_by(InviteModel.id.asc()).limit(1)
+        )
+        return _invite_to_domain(row) if row else None
+
+    def get_claim(self, token: str, telegram_id: int) -> Invite | None:
+        row = self._session.scalar(
+            select(InviteModel)
+            .where(InviteModel.token == token, InviteModel.telegram_id == telegram_id)
+            .limit(1)
+        )
         return _invite_to_domain(row) if row else None
 
     def get_by_telegram_id_and_status(self, telegram_id: int, status: InviteStatus) -> Invite | None:
         row = self._session.scalar(
-            select(InviteModel).where(InviteModel.telegram_id == telegram_id, InviteModel.status == status.value)
+            select(InviteModel)
+            .where(InviteModel.telegram_id == telegram_id, InviteModel.status == status.value)
+            .limit(1)
         )
         return _invite_to_domain(row) if row else None
 
@@ -223,7 +238,15 @@ class SqlInviteRepository(InviteRepository):
 
     def save(self, invite: Invite) -> Invite:
         if invite.id is None:
-            row = InviteModel(token=invite.token, admin_id=invite.admin_id, status=invite.status.value)
+            row = InviteModel(
+                token=invite.token,
+                admin_id=invite.admin_id,
+                status=invite.status.value,
+                telegram_id=invite.telegram_id,
+                display_name=invite.display_name,
+                email=invite.email,
+                used_at=invite.used_at,
+            )
             self._session.add(row)
         else:
             row = self._session.get(InviteModel, invite.id)

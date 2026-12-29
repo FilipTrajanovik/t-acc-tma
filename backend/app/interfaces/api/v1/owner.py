@@ -111,8 +111,9 @@ def delete_user(
 ) -> None:
     if user_id == user.id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot delete your own account")
+    actor = container.users.get_by_id(user.id)
     try:
-        container.delete_user().execute(user.role, user_id)
+        container.delete_user().execute(actor, user_id)
     except PermissionDeniedError as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
     except NotFoundError as error:

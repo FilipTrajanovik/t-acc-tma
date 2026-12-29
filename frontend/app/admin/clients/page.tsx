@@ -42,6 +42,8 @@ export default function AdminClientsPage() {
   const [actionStatus, setActionStatus] = useState<Record<string, { text: string; error: boolean }>>({});
   const [withdrawals, setWithdrawals] = useState<WithdrawalSummary[]>([]);
   const [decidingWithdrawalId, setDecidingWithdrawalId] = useState<number | null>(null);
+  const [pendingDeleteClientId, setPendingDeleteClientId] = useState<number | null>(null);
+  const [deletingClient, setDeletingClient] = useState(false);
 
   function flashStatus(key: string, text: string, error = false) {
     setActionStatus((prev) => ({ ...prev, [key]: { text, error } }));
@@ -73,6 +75,20 @@ export default function AdminClientsPage() {
       flashStatus(`withdrawal:${id}`, error instanceof Error ? error.message : "Action failed.", true);
     } finally {
       setDecidingWithdrawalId(null);
+    }
+  }
+
+  async function handleDeleteClient(clientId: number) {
+    if (!session || deletingClient) return;
+    setDeletingClient(true);
+    try {
+      await api.deleteClient(session.token, clientId);
+      setPendingDeleteClientId(null);
+      loadClients();
+    } catch (error) {
+      flashStatus(`delete:${clientId}`, error instanceof Error ? error.message : "Could not delete client.", true);
+    } finally {
+      setDeletingClient(false);
     }
   }
 
@@ -496,6 +512,40 @@ export default function AdminClientsPage() {
                       </div>
                     );
                   })}
+                </div>
+
+                <div className="flex items-center justify-between border-t border-beige pt-3">
+                  {pendingDeleteClientId === client.id ? (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-red-600">Delete this client permanently?</span>
+                      <Button
+                        variant="secondary"
+                        className="!px-2 !py-1 text-xs"
+                        disabled={deletingClient}
+                        onClick={() => handleDeleteClient(client.id)}
+                      >
+                        Yes
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="!px-2 !py-1 text-xs"
+                        onClick={() => setPendingDeleteClientId(null)}
+                      >
+                        No
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      className="!px-2 !py-1 text-xs text-red-600"
+                      onClick={() => setPendingDeleteClientId(client.id)}
+                    >
+                      Delete client
+                    </Button>
+                  )}
+                  {actionStatus[`delete:${client.id}`]?.text && (
+                    <span className="text-xs text-red-600">{actionStatus[`delete:${client.id}`].text}</span>
+                  )}
                 </div>
               </>
             )}

@@ -26,17 +26,29 @@ class InviteClaim:
 
 
 class ClaimInvite:
-    """The invitee opens the Mini App and gives their email; phone confirmation is still pending."""
+    """The invitee opens the Mini App and gives their email; phone confirmation is still pending.
+
+    The link itself (identified by token) is reusable: any number of
+    different telegram users can claim it. Each gets their own Invite row,
+    found or created by (token, telegram_id), so one person's progress never
+    blocks or consumes the link for anyone else.
+    """
 
     def __init__(self, invite_repository: InviteRepository) -> None:
         self._invites = invite_repository
 
     def execute(self, claim: InviteClaim) -> Invite:
-        invite = self._invites.get_by_token(claim.invite_token)
-        if invite is None or invite.status is not InviteStatus.PENDING:
-            raise InvalidInviteError("This invite link is invalid or has already been used.")
+        link = self._invites.get_by_token(claim.invite_token)
+        if link is None:
+            raise InvalidInviteError("This invite link is invalid.")
 
-        invite.claim(claim.telegram_id, claim.display_name, claim.email)
+        invite = self._invites.get_claim(claim.invite_token, claim.telegram_id) or Invite(
+            id=None, token=claim.invite_token, admin_id=link.admin_id, status=InviteStatus.PENDING
+        )
+        try:
+            invite.claim(claim.telegram_id, claim.display_name, claim.email)
+        except ValueError as error:
+            raise InvalidInviteError(str(error)) from error
         return self._invites.save(invite)
 
 

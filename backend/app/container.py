@@ -133,7 +133,7 @@ class Container:
         return AssignRole(self.users)
 
     def delete_user(self) -> DeleteUser:
-        return DeleteUser(self.users)
+        return DeleteUser(self.users, self.clients)
 
     def list_clients(self) -> ListClients:
         return ListClients(self.clients, self.users)

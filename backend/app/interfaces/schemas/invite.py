@@ -9,6 +9,7 @@ class InviteResponse(BaseModel):
 
 
 class InviteSummaryResponse(BaseModel):
+    id: int
     token: str
     status: str
     display_name: str | None

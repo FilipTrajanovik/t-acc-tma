@@ -6,26 +6,26 @@ import { api, type InviteSummary } from "@/lib/api";
 const SEEN_STORAGE_KEY = "myaccount.seenClaimedInvites";
 const POLL_INTERVAL_MS = 15000;
 
-function loadSeenTokens(): Set<string> {
+function loadSeenIds(): Set<number> {
   try {
     const raw = localStorage.getItem(SEEN_STORAGE_KEY);
-    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    return new Set(raw ? (JSON.parse(raw) as number[]) : []);
   } catch {
     return new Set();
   }
 }
 
-function saveSeenTokens(tokens: Set<string>) {
-  localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...tokens]));
+function saveSeenIds(ids: Set<number>) {
+  localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...ids]));
 }
 
 export function NotificationBell({ token }: { token: string }) {
   const [claimed, setClaimed] = useState<InviteSummary[]>([]);
-  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  const [seen, setSeen] = useState<Set<number>>(() => new Set());
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    setSeen(loadSeenTokens());
+    setSeen(loadSeenIds());
   }, []);
 
   useEffect(() => {
@@ -40,16 +40,16 @@ export function NotificationBell({ token }: { token: string }) {
     return () => clearInterval(interval);
   }, [token]);
 
-  const unseen = claimed.filter((invite) => !seen.has(invite.token));
+  const unseen = claimed.filter((invite) => !seen.has(invite.id));
 
   function handleToggle() {
     const next = !open;
     setOpen(next);
     if (next && unseen.length > 0) {
       const nextSeen = new Set(seen);
-      claimed.forEach((invite) => nextSeen.add(invite.token));
+      claimed.forEach((invite) => nextSeen.add(invite.id));
       setSeen(nextSeen);
-      saveSeenTokens(nextSeen);
+      saveSeenIds(nextSeen);
     }
   }
 
@@ -80,7 +80,7 @@ export function NotificationBell({ token }: { token: string }) {
           {claimed.length === 0 && <p className="text-sm text-text-muted">No invites claimed yet.</p>}
           <div className="max-h-64 space-y-2 overflow-y-auto">
             {claimed.map((invite) => (
-              <div key={invite.token} className="rounded-control bg-surface-muted p-2">
+              <div key={invite.id} className="rounded-control bg-surface-muted p-2">
                 <p className="text-sm font-medium text-navy-deep">{invite.display_name ?? "Unnamed invitee"}</p>
                 <p className="text-xs text-text-muted">{invite.email}</p>
                 <p className="text-xs text-text-muted">Awaiting phone number confirmation&hellip;</p>

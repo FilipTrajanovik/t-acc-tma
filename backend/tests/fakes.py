@@ -74,27 +74,36 @@ class InMemoryClientRepository(ClientRepository):
 
 
 class InMemoryInviteRepository(InviteRepository):
+    """A list, not a dict keyed by token: the same token is shared by every
+    claimant's own row, so it can't be a unique key here either."""
+
     def __init__(self) -> None:
-        self._rows: dict[str, Invite] = {}
+        self._rows: list[Invite] = []
         self._next_id = 1
 
     def get_by_token(self, token: str) -> Invite | None:
-        return self._rows.get(token)
+        matches = [invite for invite in self._rows if invite.token == token]
+        return min(matches, key=lambda invite: invite.id) if matches else None
+
+    def get_claim(self, token: str, telegram_id: int) -> Invite | None:
+        return next(
+            (invite for invite in self._rows if invite.token == token and invite.telegram_id == telegram_id), None
+        )
 
     def get_by_telegram_id_and_status(self, telegram_id: int, status) -> Invite | None:
         return next(
-            (invite for invite in self._rows.values() if invite.telegram_id == telegram_id and invite.status == status),
+            (invite for invite in self._rows if invite.telegram_id == telegram_id and invite.status == status),
             None,
         )
 
     def list_by_admin(self, admin_id: int) -> list[Invite]:
-        return [invite for invite in self._rows.values() if invite.admin_id == admin_id]
+        return [invite for invite in self._rows if invite.admin_id == admin_id]
 
     def save(self, invite: Invite) -> Invite:
         if invite.id is None:
             invite.id = self._next_id
             self._next_id += 1
-        self._rows[invite.token] = invite
+            self._rows.append(invite)
         return invite
 
 

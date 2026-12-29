@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from app.application.dto import AuthenticatedUser, WithdrawalSummary
 from app.application.use_cases.manage_admin_defaults import AdminDefaults
 from app.container import Container
-from app.domain.exceptions import ConflictError, NotFoundError
+from app.domain.exceptions import ConflictError, NotFoundError, PermissionDeniedError
 from app.domain.services.client_access_policy import ClientAccessPolicy
 from app.domain.value_objects.crypto_currency import CryptoCurrency
 from app.domain.value_objects.money import Money
@@ -62,6 +62,7 @@ def list_my_invites(
     invites = container.invites.list_by_admin(user.id)
     return [
         InviteSummaryResponse(
+            id=invite.id,
             token=invite.token,
             status=invite.status.value,
             display_name=invite.display_name,
@@ -131,6 +132,25 @@ def set_client_fee(
         fee_cents=client.fee.cents,
         fee_paid=client.fee_paid,
     )
+
+
+@router.delete("/clients/{client_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_client(
+    client_id: int,
+    user: AuthenticatedUser = Depends(_requires_admin),
+    container: Container = Depends(get_container),
+) -> None:
+    _authorize_client_access(user, client_id, container)
+    client = container.clients.get_by_id(client_id)
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Client {client_id} not found")
+    actor = container.users.get_by_id(user.id)
+    try:
+        container.delete_user().execute(actor, client.user_id)
+    except NotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except PermissionDeniedError as error:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
 
 
 @router.post("/clients/{client_id}/documents", response_model=DocumentResponse)
