@@ -187,30 +187,26 @@ export const api = {
 
   listProducts: (token: string) => request<Product[]>("/shop/products", { method: "GET" }, token),
 
-  createProduct: (token: string, name: string, priceCents: number, image: File, currency = "USD") => {
-    const formData = new FormData();
-    formData.append("name", name);
-    formData.append("price_cents", String(priceCents));
-    formData.append("currency", currency);
-    formData.append("file", image);
-    return request<Product>("/shop/products", { method: "POST", body: formData }, token);
-  },
+  createProduct: (token: string, name: string, imageUrl: string, priceCents: number, currency = "USD") =>
+    request<Product>(
+      "/shop/products",
+      { method: "POST", body: JSON.stringify({ name, image_url: imageUrl, price_cents: priceCents, currency }) },
+      token,
+    ),
 
   updateProduct: (
     token: string,
     productId: number,
     name: string,
+    imageUrl: string,
     priceCents: number,
-    image: File | null,
     currency = "USD",
-  ) => {
-    const formData = new FormData();
-    formData.append("name", name);
-    formData.append("price_cents", String(priceCents));
-    formData.append("currency", currency);
-    if (image) formData.append("file", image);
-    return request<Product>(`/shop/products/${productId}`, { method: "PUT", body: formData }, token);
-  },
+  ) =>
+    request<Product>(
+      `/shop/products/${productId}`,
+      { method: "PUT", body: JSON.stringify({ name, image_url: imageUrl, price_cents: priceCents, currency }) },
+      token,
+    ),
 
   deleteProduct: (token: string, productId: number) =>
     request<void>(`/shop/products/${productId}`, { method: "DELETE" }, token),

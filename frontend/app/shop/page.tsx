@@ -9,7 +9,7 @@ import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { NavBar } from "@/components/NavBar";
 
-const EMPTY_DRAFT = { name: "", price: "", image: null as File | null };
+const EMPTY_DRAFT = { name: "", imageUrl: "", price: "" };
 
 export default function ShopPage() {
   const { session } = useAuth();
@@ -30,7 +30,7 @@ export default function ShopPage() {
   useLiveQuery(loadProducts, [session]);
 
   async function handleCreate() {
-    if (!session || !draft.name.trim() || !draft.image) return;
+    if (!session || !draft.name.trim() || !draft.imageUrl.trim()) return;
     const priceCents = Math.round(Number(draft.price) * 100);
     if (!Number.isFinite(priceCents) || priceCents < 0) {
       setStatus("Enter a valid price.");
@@ -38,7 +38,7 @@ export default function ShopPage() {
     }
     setCreating(true);
     try {
-      await api.createProduct(session.token, draft.name.trim(), priceCents, draft.image);
+      await api.createProduct(session.token, draft.name.trim(), draft.imageUrl.trim(), priceCents);
       setDraft(EMPTY_DRAFT);
       loadProducts();
     } catch (err) {
@@ -50,7 +50,7 @@ export default function ShopPage() {
 
   function startEdit(product: Product) {
     setEditingId(product.id);
-    setEditDraft({ name: product.name, price: (product.price_cents / 100).toString(), image: null });
+    setEditDraft({ name: product.name, imageUrl: product.image_url, price: (product.price_cents / 100).toString() });
   }
 
   async function handleSaveEdit(productId: number) {
@@ -61,7 +61,7 @@ export default function ShopPage() {
       return;
     }
     try {
-      await api.updateProduct(session.token, productId, editDraft.name.trim(), priceCents, editDraft.image);
+      await api.updateProduct(session.token, productId, editDraft.name.trim(), editDraft.imageUrl.trim(), priceCents);
       setEditingId(null);
       loadProducts();
     } catch (err) {
@@ -98,10 +98,11 @@ export default function ShopPage() {
             className="w-full rounded-control border border-beige px-3 py-2 text-sm"
           />
           <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setDraft((d) => ({ ...d, image: e.target.files?.[0] ?? null }))}
-            className="w-full text-sm"
+            type="text"
+            placeholder="Image URL"
+            value={draft.imageUrl}
+            onChange={(e) => setDraft((d) => ({ ...d, imageUrl: e.target.value }))}
+            className="w-full rounded-control border border-beige px-3 py-2 text-sm"
           />
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-text-muted">$</span>
@@ -131,14 +132,12 @@ export default function ShopPage() {
                 onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
                 className="w-full rounded-control border border-beige px-3 py-2 text-sm"
               />
-              <img src={product.image_url} alt="" className="h-20 w-full rounded-control object-cover" />
               <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setEditDraft((d) => ({ ...d, image: e.target.files?.[0] ?? null }))}
-                className="w-full text-sm"
+                type="text"
+                value={editDraft.imageUrl}
+                onChange={(e) => setEditDraft((d) => ({ ...d, imageUrl: e.target.value }))}
+                className="w-full rounded-control border border-beige px-3 py-2 text-sm"
               />
-              <p className="text-xs text-text-muted">Leave empty to keep the current image.</p>
               <div className="relative">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-text-muted">$</span>
                 <input

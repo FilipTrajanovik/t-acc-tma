@@ -19,7 +19,6 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_service_role_key: str
     supabase_documents_bucket: str = "documents"
-    supabase_products_bucket: str = "products"
 
     cors_allow_origins: list[str] = ["*"]
 
